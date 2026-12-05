@@ -52,7 +52,7 @@ export default function Profile() {
 
   function handleDelete() {
     if (!window.confirm('Delete your profile? This cannot be undone.')) return;
-    run('delete', () => deleteProfile().then(() => null), 'Profile deleted.');
+    run('delete', deleteProfile, 'Profile deleted.');
   }
 
   if (loading || loadError) {

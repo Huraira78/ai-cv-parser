@@ -65,8 +65,6 @@ const ENTRY_SECTIONS = [
   },
 ];
 
-const isMultiline = (kind) => kind === 'long' || kind === 'list';
-
 function toDraft(kind, value) {
   return kind === 'list' ? (value ?? []).join('\n') : (value ?? '');
 }
@@ -115,7 +113,7 @@ function createDraft(profile) {
 }
 
 function Field({ id, field, value, onChange }) {
-  const multiline = isMultiline(field.kind);
+  const multiline = field.kind === 'long' || field.kind === 'list';
   const Control = multiline ? 'textarea' : 'input';
   const hintId = field.hint ? `${id}-hint` : undefined;
   return (
@@ -128,7 +126,7 @@ function Field({ id, field, value, onChange }) {
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        type={multiline ? undefined : (field.type ?? 'text')}
+        type={field.type}
         rows={multiline ? 4 : undefined}
         required={field.kind === 'text'}
         autoComplete={field.autoComplete ?? 'off'}

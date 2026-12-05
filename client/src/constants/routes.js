@@ -3,9 +3,20 @@ export const HTTP_NO_CONTENT = 204;
 export const HTTP_UNAUTHORIZED = 401;
 export const NETWORK_ERROR_CODE = 'NETWORK_ERROR';
 
+// API endpoints, relative to API_BASE.
+export const API_PATHS = {
+  signup: '/auth/signup',
+  login: '/auth/login',
+  logout: '/auth/logout',
+  me: '/auth/me',
+  profile: '/profile',
+  cvUpload: '/cv/upload',
+};
+
 export const ROUTES = {
   home: '/',
   login: '/login',
   signup: '/signup',
   profile: '/profile',
+  upload: '/upload',
 };

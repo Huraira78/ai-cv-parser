@@ -14,14 +14,19 @@ class ApiError extends Error {
   }
 }
 
-/** The only place that calls fetch: sends JSON to the API and throws ApiError on failure. */
+/**
+ * The only place that calls fetch: sends JSON (or FormData, for uploads) to the API
+ * and throws ApiError on failure.
+ */
 export async function request(path, { method = 'GET', body } = {}) {
+  const isJson = body !== undefined && !(body instanceof FormData);
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      // FormData sets its own multipart Content-Type with the boundary.
+      headers: isJson ? { 'Content-Type': 'application/json' } : undefined,
+      body: isJson ? JSON.stringify(body) : body,
     });
   } catch {
     throw new ApiError(NETWORK_ERROR, NETWORK_ERROR_CODE, 0);

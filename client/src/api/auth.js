@@ -1,7 +1,8 @@
+import { API_PATHS } from '../constants/routes.js';
 import { request } from './request.js';
 
 export async function signup(credentials) {
-  const { user } = await request('/auth/signup', {
+  const { user } = await request(API_PATHS.signup, {
     method: 'POST',
     body: credentials,
   });
@@ -9,7 +10,7 @@ export async function signup(credentials) {
 }
 
 export async function login(credentials) {
-  const { user } = await request('/auth/login', {
+  const { user } = await request(API_PATHS.login, {
     method: 'POST',
     body: credentials,
   });
@@ -17,10 +18,10 @@ export async function login(credentials) {
 }
 
 export function logout() {
-  return request('/auth/logout', { method: 'POST' });
+  return request(API_PATHS.logout, { method: 'POST' });
 }
 
 export async function getMe() {
-  const { user } = await request('/auth/me');
+  const { user } = await request(API_PATHS.me);
   return user;
 }

@@ -10,6 +10,9 @@ export const AUTH_COOKIE_NAME = 'cvp_token';
 export const AUTH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const JWT_ALGORITHM = 'HS256';
 export const BCRYPT_ROUNDS = 12;
+// Hash of a public placeholder string, compared for unknown emails so both login failures cost the same.
+export const TIMING_DUMMY_HASH =
+  '$2b$12$9FbEudVwFWjb25iTWZ0z2uEl1OW5hkT8jCvmhvoI298N316G.Xkga';
 export const EMAIL_MAX_LENGTH = 254;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after 72 bytes

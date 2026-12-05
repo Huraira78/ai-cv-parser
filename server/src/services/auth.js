@@ -6,6 +6,7 @@ import {
   ERRORS,
   JWT_ALGORITHM,
   MONGO_DUPLICATE_KEY_CODE,
+  TIMING_DUMMY_HASH,
 } from '../config/constants.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -15,14 +16,6 @@ import {
   findUserById,
   findUserWithPasswordByEmail,
 } from '../repositories/user.js';
-
-let dummyHash;
-
-// Unknown emails are still compared against a hash, so both login failures take the same time.
-async function getDummyHash() {
-  dummyHash ??= await bcrypt.hash('timing-placeholder', BCRYPT_ROUNDS);
-  return dummyHash;
-}
 
 function toPublicUser(user) {
   return { id: user._id.toString(), email: user.email };
@@ -40,6 +33,7 @@ function createSession(user) {
 
 /** Creates an account and returns the public user with a session token. */
 export async function signup({ email, password }) {
+  // Checked first so a taken email fails fast, without paying for a bcrypt hash.
   if (await emailExists(email)) throw new AppError(ERRORS.EMAIL_TAKEN);
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   try {
@@ -56,8 +50,10 @@ export async function signup({ email, password }) {
 /** Checks credentials and returns the public user with a session token. */
 export async function login({ email, password }) {
   const user = await findUserWithPasswordByEmail(email);
-  const hash = user?.passwordHash ?? (await getDummyHash());
-  const passwordMatches = await bcrypt.compare(password, hash);
+  const passwordMatches = await bcrypt.compare(
+    password,
+    user?.passwordHash ?? TIMING_DUMMY_HASH,
+  );
   if (!user || !passwordMatches) {
     throw new AppError(ERRORS.INVALID_CREDENTIALS);
   }

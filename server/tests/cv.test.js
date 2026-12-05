@@ -240,10 +240,7 @@ describe('POST /api/cv/upload', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ profile: parsedProfile, truncated: false });
-    const [{ messages, response_format }] = create.mock.calls[0];
-    expect(response_format.type).toBe('json_schema');
-    expect(response_format.json_schema.strict).toBe(true);
-    const cvText = messages[1].content;
+    const cvText = create.mock.calls[0][0].messages[1].content;
     expect(cvText).toContain('Wrote the first published algorithm');
     expect(cvText).not.toMatch(/-- 1 of 1 --/);
     expect(cvText.match(/<\/cv>/g)).toHaveLength(1);

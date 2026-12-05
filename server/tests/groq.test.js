@@ -102,12 +102,13 @@ describe('generateStructured', () => {
     create.mockRejectedValue(groqError('context_length_exceeded'));
 
     await expect(generate()).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it('reports the service as unavailable on network errors', async () => {
+  it('fails fast without a retry on network errors', async () => {
     create.mockRejectedValue(new Error('Connection error.'));
 
     await expect(generate()).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
-    expect(create).toHaveBeenCalledTimes(2);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,4 @@
-import path from 'node:path';
-import { ERRORS, MAX_CV_TEXT_CHARS } from '../config/constants.js';
-import { AppError } from '../middleware/errorHandler.js';
+import { MAX_CV_TEXT_CHARS } from '../config/constants.js';
 import { profileDraftSchema } from '../schemas/profile.js';
 import { extractText } from './extractText.js';
 import { generateStructured } from './groq.js';
@@ -24,10 +22,8 @@ function stripCvTags(text) {
 }
 
 /** Reads an uploaded CV and returns an unsaved, Profile-shaped draft for the user to review. */
-export async function parseCv(file) {
-  if (!file) throw new AppError(ERRORS.NO_FILE);
-  const extension = path.extname(file.originalname).toLowerCase();
-  const text = await extractText(file.buffer, extension);
+export async function parseCv(buffer, mimetype) {
+  const text = await extractText(buffer, mimetype);
   const profile = await generateStructured({
     name: 'cv_profile',
     schema: profileDraftSchema,

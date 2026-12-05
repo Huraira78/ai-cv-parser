@@ -18,19 +18,11 @@ function toJsonSchema(schema) {
 }
 
 function parseOutput(completion, schema) {
-  let json;
   try {
-    json = JSON.parse(completion.choices[0]?.message?.content);
+    return schema.parse(JSON.parse(completion.choices[0]?.message?.content));
   } catch (err) {
     throw new AppError(ERRORS.AI_INVALID_OUTPUT, undefined, { cause: err });
   }
-  const result = schema.safeParse(json);
-  if (!result.success) {
-    throw new AppError(ERRORS.AI_INVALID_OUTPUT, undefined, {
-      cause: result.error,
-    });
-  }
-  return result.data;
 }
 
 async function callOnce(request, schema) {
@@ -50,7 +42,8 @@ async function callOnce(request, schema) {
 
 /**
  * Asks the model for JSON matching a zod schema (sent as a strict JSON schema) and returns
- * the zod-validated result. Retries once, then throws AI_INVALID_OUTPUT or AI_UNAVAILABLE.
+ * the zod-validated result. Retries invalid output once; throws AI_INVALID_OUTPUT or
+ * AI_UNAVAILABLE (not retried: a down or misconfigured service would only double the wait).
  */
 export async function generateStructured({ name, schema, system, user }) {
   const request = {
@@ -70,7 +63,8 @@ export async function generateStructured({ name, schema, system, user }) {
     try {
       return await callOnce(request, schema);
     } catch (err) {
-      if (attempt >= AI.maxAttempts) throw err;
+      const retryable = err.code === ERRORS.AI_INVALID_OUTPUT.code;
+      if (!retryable || attempt >= AI.maxAttempts) throw err;
       // The final failure is logged by errorHandler; earlier ones only here.
       console.warn(`AI attempt ${attempt} failed, retrying:`, err);
     }

@@ -9,9 +9,7 @@ import { AppError } from './errorHandler.js';
 
 function fileFilter(req, file, cb) {
   const extension = path.extname(file.originalname).toLowerCase();
-  if (Object.hasOwn(UPLOAD.types, extension)) {
-    if (UPLOAD.types[extension] === file.mimetype) return cb(null, true);
-  }
+  if (UPLOAD.types[extension] === file.mimetype) return cb(null, true);
   cb(new AppError(ERRORS.UNSUPPORTED_FILE_TYPE));
 }
 
@@ -31,7 +29,13 @@ function toUploadError(err) {
   return new AppError(ERRORS.BAD_REQUEST, undefined, { cause: err });
 }
 
-/** Accepts one PDF or DOCX up to the size limit, held in memory only (never written to disk). */
+/**
+ * Requires one PDF or DOCX up to the size limit as req.file, held in memory only
+ * (never written to disk); its mimetype is checked against the extension.
+ */
 export function uploadCv(req, res, next) {
-  parseUpload(req, res, (err) => next(toUploadError(err)));
+  parseUpload(req, res, (err) => {
+    if (!err && !req.file) return next(new AppError(ERRORS.NO_FILE));
+    next(toUploadError(err));
+  });
 }

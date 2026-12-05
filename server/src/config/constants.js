@@ -23,9 +23,11 @@ export const MONGO_DUPLICATE_KEY_CODE = 11000;
 export const AUTH_RATE_LIMIT = { windowMs: 15 * 60 * 1000, limit: 20 };
 export const AI_RATE_LIMIT = { windowMs: 60 * 60 * 1000, limit: 20 };
 
+const MAX_UPLOAD_MB = 2;
 export const UPLOAD = {
   fieldName: 'file',
-  maxBytes: 2 * 1024 * 1024,
+  maxMb: MAX_UPLOAD_MB,
+  maxBytes: MAX_UPLOAD_MB * 1024 * 1024,
   // Extension → the only MIME type accepted with it; both must match.
   types: {
     '.pdf': 'application/pdf',
@@ -45,7 +47,7 @@ export const MAX_CV_TEXT_CHARS = 15_000;
 export const AI = {
   model: 'openai/gpt-oss-120b',
   timeoutMs: 30_000,
-  maxAttempts: 2, // the first call plus one retry
+  maxAttempts: 2, // the first call plus one retry, for invalid output only
   maxCompletionTokens: 8_192,
   reasoningEffort: 'low',
   // Groq's 400 code when the generated JSON fails the schema; other 400s are setup errors.
@@ -98,7 +100,7 @@ export const ERRORS = {
   FILE_TOO_LARGE: {
     code: 'FILE_TOO_LARGE',
     status: 413,
-    message: `The file is larger than ${UPLOAD.maxBytes / (1024 * 1024)} MB.`,
+    message: `The file is larger than ${UPLOAD.maxMb} MB.`,
   },
   UNSUPPORTED_FILE_TYPE: {
     code: 'UNSUPPORTED_FILE_TYPE',

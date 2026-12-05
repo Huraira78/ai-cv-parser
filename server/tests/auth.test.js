@@ -21,13 +21,23 @@ afterAll(async () => {
   await mongo.stop();
 });
 
+let clientCount = 0;
+
+// Each client has its own IP (trusted via X-Forwarded-For), so tests never share a rate-limit bucket.
+function client() {
+  clientCount += 1;
+  return request
+    .agent(app)
+    .set('X-Forwarded-For', `10.0.${clientCount >> 8}.${clientCount & 255}`);
+}
+
 function sessionCookie(res) {
   return res.headers['set-cookie']?.find((c) => c.startsWith('cvp_token='));
 }
 
 describe('POST /api/auth/signup', () => {
   it('creates the account, sets an httpOnly cookie and never returns the hash', async () => {
-    const res = await request(app).post('/api/auth/signup').send(credentials);
+    const res = await client().post('/api/auth/signup').send(credentials);
 
     expect(res.status).toBe(201);
     expect(res.body).toEqual({
@@ -41,8 +51,8 @@ describe('POST /api/auth/signup', () => {
   });
 
   it('rejects a duplicate email regardless of case', async () => {
-    await request(app).post('/api/auth/signup').send(credentials);
-    const res = await request(app)
+    await client().post('/api/auth/signup').send(credentials);
+    const res = await client()
       .post('/api/auth/signup')
       .send({ ...credentials, email: 'ADA@example.com' });
 
@@ -51,7 +61,7 @@ describe('POST /api/auth/signup', () => {
   });
 
   it('rejects an invalid email or a short password', async () => {
-    const res = await request(app)
+    const res = await client()
       .post('/api/auth/signup')
       .send({ email: 'not-an-email', password: 'short' });
 
@@ -64,8 +74,8 @@ describe('POST /api/auth/signup', () => {
 
 describe('POST /api/auth/login', () => {
   it('logs in with the right password', async () => {
-    await request(app).post('/api/auth/signup').send(credentials);
-    const res = await request(app).post('/api/auth/login').send(credentials);
+    await client().post('/api/auth/signup').send(credentials);
+    const res = await client().post('/api/auth/login').send(credentials);
 
     expect(res.status).toBe(200);
     expect(res.body.user.email).toBe('ada@example.com');
@@ -73,11 +83,11 @@ describe('POST /api/auth/login', () => {
   });
 
   it('gives the same 401 for a wrong password and an unknown email', async () => {
-    await request(app).post('/api/auth/signup').send(credentials);
-    const wrongPassword = await request(app)
+    await client().post('/api/auth/signup').send(credentials);
+    const wrongPassword = await client()
       .post('/api/auth/login')
       .send({ ...credentials, password: 'wrong-password' });
-    const unknownEmail = await request(app)
+    const unknownEmail = await client()
       .post('/api/auth/login')
       .send({ ...credentials, email: 'nobody@example.com' });
 
@@ -91,12 +101,8 @@ describe('POST /api/auth/login', () => {
 
 describe('auth rate limit', () => {
   it('returns 429 once one IP exceeds the signup/login limit', async () => {
-    // A dedicated client IP (trusted via X-Forwarded-For) keeps other tests out of this bucket.
-    const attempt = () =>
-      request(app)
-        .post('/api/auth/login')
-        .set('X-Forwarded-For', '203.0.113.7')
-        .send({});
+    const sameIp = client();
+    const attempt = () => sameIp.post('/api/auth/login').send({});
 
     for (let i = 0; i < 20; i += 1) {
       expect((await attempt()).status).toBe(400);
@@ -110,14 +116,14 @@ describe('auth rate limit', () => {
 
 describe('GET /api/auth/me', () => {
   it('returns 401 without a cookie', async () => {
-    const res = await request(app).get('/api/auth/me');
+    const res = await client().get('/api/auth/me');
 
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 
   it('returns 401 for a tampered token', async () => {
-    const res = await request(app)
+    const res = await client()
       .get('/api/auth/me')
       .set('Cookie', 'cvp_token=not.a.real.token');
 
@@ -125,7 +131,7 @@ describe('GET /api/auth/me', () => {
   });
 
   it('returns the user for a valid session, and 401 after logout', async () => {
-    const agent = request.agent(app);
+    const agent = client();
     await agent.post('/api/auth/signup').send(credentials);
 
     const me = await agent.get('/api/auth/me');

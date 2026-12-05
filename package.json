@@ -1,0 +1,9 @@
+{
+  "name": "ai-cv-parser",
+  "private": true,
+  "scripts": {
+    "lint": "npm run lint --prefix server",
+    "test": "npm test --prefix server",
+    "verify": "npm run lint && npm test"
+  }
+}

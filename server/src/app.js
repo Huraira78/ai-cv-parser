@@ -14,6 +14,7 @@ import { AppError, errorHandler } from './middleware/errorHandler.js';
 import { analysisRouter } from './routes/analysis.js';
 import { authRouter } from './routes/auth.js';
 import { cvRouter } from './routes/cv.js';
+import { versionRouter } from './routes/cvVersion.js';
 import { profileRouter } from './routes/profile.js';
 
 const app = express();
@@ -35,6 +36,7 @@ app.use(ROUTES.auth, authRouter);
 app.use(ROUTES.profile, profileRouter);
 app.use(ROUTES.cv, cvRouter);
 app.use(ROUTES.analysis, analysisRouter);
+app.use(ROUTES.versions, versionRouter);
 
 app.use(() => {
   throw new AppError(ERRORS.NOT_FOUND);

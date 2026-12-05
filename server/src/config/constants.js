@@ -4,6 +4,7 @@ export const ROUTES = {
   profile: '/api/profile',
   cv: '/api/cv',
   analysis: '/api/analysis',
+  versions: '/api/versions',
 };
 
 export const TRUST_PROXY_HOPS = 1;
@@ -51,6 +52,11 @@ export const MIN_JOB_DESCRIPTION_CHARS = 50;
 export const MAX_JOB_TERMS = 30;
 export const MAX_SUGGESTIONS = 8;
 
+// Bounds stored data per user (each version is capped by the JSON body limit).
+export const MAX_VERSIONS_PER_USER = 50;
+export const VERSION_TITLE_MAX_CHARS = 120;
+export const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
+
 // ATS readiness points out of 100; computed in code (services/atsScore), never by the model.
 export const ATS_WEIGHTS = { keywords: 50, skills: 30, sections: 20 };
 
@@ -91,6 +97,11 @@ export const ERRORS = {
     status: 401,
     message: 'Email or password is incorrect.',
   },
+  JOB_DESCRIPTION_REQUIRED: {
+    code: 'JOB_DESCRIPTION_REQUIRED',
+    status: 400,
+    message: 'Add and save the job description before analysing this version.',
+  },
   NO_FILE: {
     code: 'NO_FILE',
     status: 400,
@@ -101,6 +112,18 @@ export const ERRORS = {
     code: 'EMAIL_TAKEN',
     status: 409,
     message: 'An account with this email already exists.',
+  },
+  VERSION_LIMIT: {
+    code: 'VERSION_LIMIT',
+    status: 409,
+    message:
+      'You have reached the maximum number of CV versions. Delete one first.',
+  },
+  VERSION_CHANGED: {
+    code: 'VERSION_CHANGED',
+    status: 409,
+    message:
+      'This version changed while it was being analysed. Please analyse it again.',
   },
   PAYLOAD_TOO_LARGE: {
     code: 'PAYLOAD_TOO_LARGE',

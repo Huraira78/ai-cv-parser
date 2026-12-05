@@ -9,8 +9,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --max-warnings 0 && prettier --check .",
-    "format": "prettier --write ."
+    "lint": "eslint . --max-warnings 0 && prettier --check . --ignore-path ../.gitignore",
+    "format": "prettier --write . --ignore-path ../.gitignore"
   },
   "dependencies": {
     "react": "^19.3.1",

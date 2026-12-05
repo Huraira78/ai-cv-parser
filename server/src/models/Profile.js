@@ -1,58 +1,51 @@
 import { Schema, model } from 'mongoose';
 
-// Storage mirror of schemas/profile.js; zod validates, so Mongoose only types and defaults.
-const optionalText = { type: String, default: null };
-const textList = { type: [String], default: [] };
-const entries = (fields) => ({
-  type: [new Schema(fields, { _id: false })],
-  default: [],
-});
+const entries = (fields) => [new Schema(fields, { _id: false })];
 
-const profileContentFields = {
-  name: optionalText,
-  summary: optionalText,
+// Storage typing for schemas/profile.js; zod validates every key before a write,
+// so no defaults or validators are repeated here. CvVersion.content reuses these fields.
+export const profileContentFields = {
+  name: String,
+  summary: String,
   contact: {
-    email: optionalText,
-    phone: optionalText,
-    location: optionalText,
-    links: textList,
+    email: String,
+    phone: String,
+    location: String,
+    links: [String],
   },
-  skills: textList,
+  skills: [String],
   education: entries({
     institution: String,
-    degree: optionalText,
-    field: optionalText,
-    startDate: optionalText,
-    endDate: optionalText,
-    details: optionalText,
+    degree: String,
+    field: String,
+    startDate: String,
+    endDate: String,
+    details: String,
   }),
   experience: entries({
     title: String,
     company: String,
-    location: optionalText,
-    startDate: optionalText,
-    endDate: optionalText,
-    highlights: textList,
+    location: String,
+    startDate: String,
+    endDate: String,
+    highlights: [String],
   }),
   projects: entries({
     name: String,
-    description: optionalText,
-    technologies: textList,
-    link: optionalText,
+    description: String,
+    technologies: [String],
+    link: String,
   }),
 };
 
-const profileSchema = new Schema(
-  {
-    userId: {
-      type: Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      unique: true,
-    },
-    ...profileContentFields,
+const profileSchema = new Schema({
+  userId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
+    unique: true,
   },
-  { timestamps: true },
-);
+  ...profileContentFields,
+});
 
 export const Profile = model('Profile', profileSchema);

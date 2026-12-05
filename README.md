@@ -45,20 +45,26 @@ npm run verify   # lint + format check (both apps), server tests, client build
 npm test         # server tests only
 ```
 
-## API (so far)
+## API
 
-| Method | Path               | Auth | Result                                                                           |
-| ------ | ------------------ | ---- | -------------------------------------------------------------------------------- |
-| GET    | `/api/health`      |      | 200 `{ status: 'ok' }`                                                           |
-| POST   | `/api/auth/signup` |      | 201 `{ user }` + session cookie; 409 if taken                                    |
-| POST   | `/api/auth/login`  |      | 200 `{ user }` + session cookie; 401                                             |
-| POST   | `/api/auth/logout` |      | 204, cookie cleared                                                              |
-| GET    | `/api/auth/me`     | yes  | 200 `{ user }`; 401 without a valid cookie                                       |
-| GET    | `/api/profile`     | yes  | 200 `{ profile }` (`null` until saved)                                           |
-| PUT    | `/api/profile`     | yes  | 200 `{ profile }`; creates or replaces it                                        |
-| DELETE | `/api/profile`     | yes  | 204                                                                              |
-| POST   | `/api/cv/upload`   | yes  | multipart field `file` (PDF/DOCX ≤ 2 MB) → 200 `{ profile, truncated }`, unsaved |
-| POST   | `/api/analysis`    | yes  | `{ content, jobDescription }` → 200 `{ analysis }`, nothing stored               |
+| Method | Path                         | Auth | Result                                                                             |
+| ------ | ---------------------------- | ---- | ---------------------------------------------------------------------------------- |
+| GET    | `/api/health`                |      | 200 `{ status: 'ok' }`                                                             |
+| POST   | `/api/auth/signup`           |      | 201 `{ user }` + session cookie; 409 if taken                                      |
+| POST   | `/api/auth/login`            |      | 200 `{ user }` + session cookie; 401                                               |
+| POST   | `/api/auth/logout`           |      | 204, cookie cleared                                                                |
+| GET    | `/api/auth/me`               | yes  | 200 `{ user }`; 401 without a valid cookie                                         |
+| GET    | `/api/profile`               | yes  | 200 `{ profile }` (`null` until saved)                                             |
+| PUT    | `/api/profile`               | yes  | 200 `{ profile }`; creates or replaces it                                          |
+| DELETE | `/api/profile`               | yes  | 204                                                                                |
+| POST   | `/api/cv/upload`             | yes  | multipart field `file` (PDF/DOCX ≤ 2 MB) → 200 `{ profile, truncated }`, unsaved   |
+| POST   | `/api/analysis`              | yes  | `{ content, jobDescription }` → 200 `{ analysis }`, nothing stored                 |
+| GET    | `/api/versions`              | yes  | 200 `{ versions }`: `{ id, title, targetRole, atsScore, updatedAt }`, newest first |
+| POST   | `/api/versions`              | yes  | `{ title, targetRole, jobDescription, content }` → 201 `{ version }`; 409 at 50    |
+| GET    | `/api/versions/:id`          | yes  | 200 `{ version }`; 404 if missing or another user's                                |
+| PUT    | `/api/versions/:id`          | yes  | same body as POST → 200 `{ version }`, saved analysis cleared                      |
+| DELETE | `/api/versions/:id`          | yes  | 204                                                                                |
+| POST   | `/api/versions/:id/analysis` | yes  | analyses the saved version → 200 `{ version }`; 409 if edited meanwhile            |
 
 `analysis` is `{ atsScore, breakdown, missingKeywords, suggestions }`. The ATS readiness score
 (a heuristic, not a hiring prediction) is computed in code from the skills and keywords the model

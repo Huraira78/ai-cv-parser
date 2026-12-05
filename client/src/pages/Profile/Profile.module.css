@@ -1,3 +1,7 @@
 .intro {
   color: var(--color-muted);
 }
+
+.feedback {
+  margin: var(--space-3) 0;
+}

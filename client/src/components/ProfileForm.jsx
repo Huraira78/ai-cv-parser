@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import styles from './ProfileForm.module.css';
 
 // Field kinds: text = required string, optional = nullable string, long = nullable
 // multi-line string, list = array of strings edited one per line.
+// Email and link stay plain text: CVs often hold values like "github.com/ada" that strict
+// browser validation would reject, blocking the whole save.
 const BASICS = [
   { key: 'name', label: 'Full name', kind: 'optional', autoComplete: 'name' },
   { key: 'summary', label: 'Professional summary', kind: 'long' },
@@ -10,7 +12,7 @@ const BASICS = [
 ];
 
 const CONTACT = [
-  { key: 'email', label: 'Email', kind: 'optional', type: 'email' },
+  { key: 'email', label: 'Email', kind: 'optional', autoComplete: 'email' },
   { key: 'phone', label: 'Phone', kind: 'optional', type: 'tel' },
   { key: 'location', label: 'Location', kind: 'optional' },
   { key: 'links', label: 'Links (one per line)', kind: 'list' },
@@ -58,7 +60,7 @@ const ENTRY_SECTIONS = [
         label: 'Technologies (one per line)',
         kind: 'list',
       },
-      { key: 'link', label: 'Link', kind: 'optional', type: 'url' },
+      { key: 'link', label: 'Link', kind: 'optional' },
     ],
   },
 ];
@@ -80,6 +82,7 @@ function fromDraft(kind, value) {
   return kind === 'text' ? trimmed : trimmed || null;
 }
 
+// Only configured keys are copied, so the draft-only entry `id` never reaches the profile.
 function convertFields(fields, source, convert) {
   return Object.fromEntries(
     fields.map(({ key, kind }) => [key, convert(kind, source?.[key])]),
@@ -100,6 +103,15 @@ function convertProfile(source, convert) {
       ]),
     ),
   };
+}
+
+// Draft entries carry a stable id so removing one never moves focus or ids onto another.
+const withId = (entry) => ({ ...entry, id: crypto.randomUUID() });
+
+function createDraft(profile) {
+  const draft = convertProfile(profile, toDraft);
+  for (const { key } of ENTRY_SECTIONS) draft[key] = draft[key].map(withId);
+  return draft;
 }
 
 function Field({ id, field, value, onChange }) {
@@ -131,6 +143,62 @@ function Field({ id, field, value, onChange }) {
   );
 }
 
+function FieldGroup({ idPrefix, fields, values, onChange }) {
+  return fields.map((field) => (
+    <Field
+      key={field.key}
+      id={`${idPrefix}-${field.key}`}
+      field={field}
+      value={values[field.key]}
+      onChange={(value) => onChange(field.key, value)}
+    />
+  ));
+}
+
+function EntrySection({ idPrefix, section, entries, onChange }) {
+  const update = (id, key, value) =>
+    onChange((list) =>
+      list.map((entry) =>
+        entry.id === id ? { ...entry, [key]: value } : entry,
+      ),
+    );
+  const add = () =>
+    onChange((list) => [
+      ...list,
+      withId(convertFields(section.fields, undefined, toDraft)),
+    ]);
+  const remove = (id) => onChange((list) => list.filter((e) => e.id !== id));
+
+  return (
+    <fieldset className={styles.section}>
+      <legend>{section.title}</legend>
+      {entries.map((entry, index) => (
+        <div key={entry.id} className={styles.entry}>
+          <div className={styles.grid}>
+            <FieldGroup
+              idPrefix={`${idPrefix}-${entry.id}`}
+              fields={section.fields}
+              values={entry}
+              onChange={(key, value) => update(entry.id, key, value)}
+            />
+          </div>
+          <button
+            type="button"
+            className="button button-secondary"
+            aria-label={`Remove ${section.noun} ${index + 1}`}
+            onClick={() => remove(entry.id)}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" className="button button-secondary" onClick={add}>
+        Add {section.noun}
+      </button>
+    </fieldset>
+  );
+}
+
 /** Edits a full profile; reused by the Profile page and the CV upload review. */
 export default function ProfileForm({
   profile,
@@ -138,26 +206,10 @@ export default function ProfileForm({
   submitLabel,
   submitting,
 }) {
-  const [draft, setDraft] = useState(() => convertProfile(profile, toDraft));
-
-  const setValue = (key, value) =>
-    setDraft((current) => ({ ...current, [key]: value }));
-  const setContact = (key, value) =>
-    setDraft((current) => ({
-      ...current,
-      contact: { ...current.contact, [key]: value },
-    }));
-  const setEntries = (section, update) =>
-    setDraft((current) => ({
-      ...current,
-      [section]: update(current[section]),
-    }));
-  const setEntry = (section, index, key, value) =>
-    setEntries(section, (list) =>
-      list.map((entry, i) =>
-        i === index ? { ...entry, [key]: value } : entry,
-      ),
-    );
+  const idPrefix = useId();
+  const [draft, setDraft] = useState(() => createDraft(profile));
+  const setPart = (key, update) =>
+    setDraft((current) => ({ ...current, [key]: update(current[key]) }));
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -168,79 +220,35 @@ export default function ProfileForm({
     <form className={styles.form} onSubmit={handleSubmit}>
       <fieldset className={styles.section}>
         <legend>About you</legend>
-        {BASICS.map((field) => (
-          <Field
-            key={field.key}
-            id={field.key}
-            field={field}
-            value={draft[field.key]}
-            onChange={(value) => setValue(field.key, value)}
-          />
-        ))}
+        <FieldGroup
+          idPrefix={idPrefix}
+          fields={BASICS}
+          values={draft}
+          onChange={(key, value) => setPart(key, () => value)}
+        />
       </fieldset>
-
       <fieldset className={styles.section}>
         <legend>Contact</legend>
         <div className={styles.grid}>
-          {CONTACT.map((field) => (
-            <Field
-              key={field.key}
-              id={`contact-${field.key}`}
-              field={field}
-              value={draft.contact[field.key]}
-              onChange={(value) => setContact(field.key, value)}
-            />
-          ))}
+          <FieldGroup
+            idPrefix={`${idPrefix}-contact`}
+            fields={CONTACT}
+            values={draft.contact}
+            onChange={(key, value) =>
+              setPart('contact', (contact) => ({ ...contact, [key]: value }))
+            }
+          />
         </div>
       </fieldset>
-
       {ENTRY_SECTIONS.map((section) => (
-        <fieldset key={section.key} className={styles.section}>
-          <legend>{section.title}</legend>
-          {draft[section.key].map((entry, index) => (
-            <div key={index} className={styles.entry}>
-              <div className={styles.grid}>
-                {section.fields.map((field) => (
-                  <Field
-                    key={field.key}
-                    id={`${section.key}-${index}-${field.key}`}
-                    field={field}
-                    value={entry[field.key]}
-                    onChange={(value) =>
-                      setEntry(section.key, index, field.key, value)
-                    }
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                className="button button-secondary"
-                aria-label={`Remove ${section.noun} ${index + 1}`}
-                onClick={() =>
-                  setEntries(section.key, (list) =>
-                    list.filter((_, i) => i !== index),
-                  )
-                }
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() =>
-              setEntries(section.key, (list) => [
-                ...list,
-                convertFields(section.fields, undefined, toDraft),
-              ])
-            }
-          >
-            Add {section.noun}
-          </button>
-        </fieldset>
+        <EntrySection
+          key={section.key}
+          idPrefix={`${idPrefix}-${section.key}`}
+          section={section}
+          entries={draft[section.key]}
+          onChange={(update) => setPart(section.key, update)}
+        />
       ))}
-
       <p className={styles.hint}>Fields marked * are required.</p>
       <button type="submit" className="button" disabled={submitting}>
         {submitLabel}

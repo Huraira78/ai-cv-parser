@@ -5,15 +5,10 @@ import RequestState from '../../components/RequestState.jsx';
 import { pageTitle } from '../../constants/labels.js';
 import styles from './Profile.module.css';
 
-export default function Profile() {
+function useStoredProfile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  // Bumped after a delete so the form starts again from an empty profile.
-  const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -26,30 +21,42 @@ export default function Profile() {
     };
   }, []);
 
-  async function run(action, successMessage) {
-    setBusy(true);
+  return { profile, setProfile, loading, loadError };
+}
+
+export default function Profile() {
+  const { profile, setProfile, loading, loadError } = useStoredProfile();
+  const [pending, setPending] = useState(''); // '' | 'save' | 'delete'
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  // Bumped after each save or delete so the form shows exactly what the server stored.
+  const [formKey, setFormKey] = useState(0);
+
+  async function run(kind, action, successMessage) {
+    setPending(kind);
     setError('');
     setMessage('');
     try {
-      await action();
+      setProfile(await action());
+      setFormKey((key) => key + 1);
       setMessage(successMessage);
     } catch (err) {
       setError(err.message);
     } finally {
-      setBusy(false);
+      setPending('');
     }
   }
 
   const handleSave = (next) =>
-    run(async () => setProfile(await saveProfile(next)), 'Profile saved.');
+    run('save', () => saveProfile(next), 'Profile saved.');
 
   function handleDelete() {
     if (!window.confirm('Delete your profile? This cannot be undone.')) return;
-    run(async () => {
-      await deleteProfile();
-      setProfile(null);
-      setFormKey((key) => key + 1);
-    }, 'Profile deleted.');
+    run('delete', () => deleteProfile().then(() => null), 'Profile deleted.');
+  }
+
+  if (loading || loadError) {
+    return <RequestState loading={loading} error={loadError} />;
   }
 
   return (
@@ -60,32 +67,26 @@ export default function Profile() {
         Your reusable career details. Every tailored CV version starts from this
         profile.
       </p>
-      {loading || loadError ? (
-        <RequestState loading={loading} error={loadError} />
-      ) : (
-        <>
-          <ProfileForm
-            key={formKey}
-            profile={profile}
-            onSubmit={handleSave}
-            submitLabel={busy ? 'Saving…' : 'Save profile'}
-            submitting={busy}
-          />
-          <div className={styles.feedback}>
-            <RequestState error={error} />
-            {message && <p role="status">{message}</p>}
-          </div>
-          {profile && (
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={handleDelete}
-              disabled={busy}
-            >
-              Delete profile
-            </button>
-          )}
-        </>
+      <ProfileForm
+        key={formKey}
+        profile={profile}
+        onSubmit={handleSave}
+        submitLabel={pending === 'save' ? 'Saving…' : 'Save profile'}
+        submitting={Boolean(pending)}
+      />
+      <div className={styles.feedback}>
+        <RequestState error={error} />
+        {message && <p role="status">{message}</p>}
+      </div>
+      {profile && (
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={handleDelete}
+          disabled={Boolean(pending)}
+        >
+          {pending === 'delete' ? 'Deleting…' : 'Delete profile'}
+        </button>
       )}
     </section>
   );

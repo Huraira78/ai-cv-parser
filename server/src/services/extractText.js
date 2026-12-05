@@ -1,19 +1,28 @@
 import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
-import { ERRORS, MIN_CV_TEXT_CHARS } from '../config/constants.js';
+import {
+  ERRORS,
+  MAX_PDF_PAGES,
+  MIN_CV_TEXT_CHARS,
+} from '../config/constants.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 async function readPdf(buffer) {
   const parser = new PDFParse({ data: buffer });
   try {
     // An empty joiner drops pdf-parse's default "-- 1 of 2 --" page markers.
-    const { text } = await parser.getText({ pageJoiner: '' });
+    const { text } = await parser.getText({
+      pageJoiner: '',
+      first: MAX_PDF_PAGES,
+    });
     return text;
   } finally {
     await parser.destroy();
   }
 }
 
+// simplification: mammoth inflates the whole DOCX zip in memory, so a crafted 2 MB "zip bomb"
+// could exhaust memory; upgrade by checking the uncompressed size first or parsing in a worker.
 async function readDocx(buffer) {
   const { value } = await mammoth.extractRawText({ buffer });
   return value;

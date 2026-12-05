@@ -34,6 +34,9 @@ export const UPLOAD = {
   },
 };
 
+export const MULTER_FILE_TOO_LARGE_CODE = 'LIMIT_FILE_SIZE';
+// Bounds PDF extraction work; real CVs are a few pages long.
+export const MAX_PDF_PAGES = 20;
 // Less text than this usually means a scanned (image-only) CV that needs OCR.
 export const MIN_CV_TEXT_CHARS = 200;
 // Caps what is sent to the model, bounding cost and latency.
@@ -45,6 +48,8 @@ export const AI = {
   maxAttempts: 2, // the first call plus one retry
   maxCompletionTokens: 8_192,
   reasoningEffort: 'low',
+  // Groq's 400 code when the generated JSON fails the schema; other 400s are setup errors.
+  invalidJsonErrorCode: 'json_validate_failed',
 };
 
 // CV data must never be indexed by search engines or cached by a CDN.

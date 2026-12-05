@@ -38,11 +38,11 @@ async function callOnce(request, schema) {
   try {
     completion = await client.chat.completions.create(request);
   } catch (err) {
-    // A 400 here is Groq rejecting the generated JSON; anything else is the service or network.
-    const error =
-      err instanceof Groq.BadRequestError
-        ? ERRORS.AI_INVALID_OUTPUT
-        : ERRORS.AI_UNAVAILABLE;
+    // Groq reports the error body as err.error; only a schema failure means bad model output.
+    const invalidJson = err.error?.error?.code === AI.invalidJsonErrorCode;
+    const error = invalidJson
+      ? ERRORS.AI_INVALID_OUTPUT
+      : ERRORS.AI_UNAVAILABLE;
     throw new AppError(error, undefined, { cause: err });
   }
   return parseOutput(completion, schema);
@@ -66,13 +66,13 @@ export async function generateStructured({ name, schema, system, user }) {
       json_schema: { name, schema: toJsonSchema(schema), strict: true },
     },
   };
-  let lastError;
-  for (let attempt = 0; attempt < AI.maxAttempts; attempt += 1) {
+  for (let attempt = 1; ; attempt += 1) {
     try {
       return await callOnce(request, schema);
     } catch (err) {
-      lastError = err;
+      if (attempt >= AI.maxAttempts) throw err;
+      // The final failure is logged by errorHandler; earlier ones only here.
+      console.warn(`AI attempt ${attempt} failed, retrying:`, err);
     }
   }
-  throw lastError;
 }

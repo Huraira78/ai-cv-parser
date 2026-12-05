@@ -1,6 +1,10 @@
 import path from 'node:path';
 import multer from 'multer';
-import { ERRORS, UPLOAD } from '../config/constants.js';
+import {
+  ERRORS,
+  MULTER_FILE_TOO_LARGE_CODE,
+  UPLOAD,
+} from '../config/constants.js';
 import { AppError } from './errorHandler.js';
 
 function fileFilter(req, file, cb) {
@@ -11,9 +15,23 @@ function fileFilter(req, file, cb) {
   cb(new AppError(ERRORS.UNSUPPORTED_FILE_TYPE));
 }
 
-/** Accepts one PDF or DOCX up to the size limit, held in memory only (never written to disk). */
-export const uploadCv = multer({
+const parseUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: UPLOAD.maxBytes, files: 1 },
+  // One file and no other fields, so nothing but the CV is buffered.
+  limits: { fileSize: UPLOAD.maxBytes, files: 1, fields: 0 },
   fileFilter,
 }).single(UPLOAD.fieldName);
+
+// Multer and busboy errors (limits, malformed multipart) are all client errors.
+function toUploadError(err) {
+  if (!err || err instanceof AppError) return err;
+  if (err.code === MULTER_FILE_TOO_LARGE_CODE) {
+    return new AppError(ERRORS.FILE_TOO_LARGE);
+  }
+  return new AppError(ERRORS.BAD_REQUEST, undefined, { cause: err });
+}
+
+/** Accepts one PDF or DOCX up to the size limit, held in memory only (never written to disk). */
+export function uploadCv(req, res, next) {
+  parseUpload(req, res, (err) => next(toUploadError(err)));
+}

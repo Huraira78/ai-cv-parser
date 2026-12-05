@@ -1,20 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AI } from '../src/config/constants.js';
 import { profileSchema } from '../src/schemas/profile.js';
 import { generateStructured } from '../src/services/groq.js';
 
-const { create, BadRequestError } = vi.hoisted(() => ({
-  create: vi.fn(),
-  BadRequestError: class extends Error {},
+const { create } = vi.hoisted(() => ({ create: vi.fn() }));
+
+vi.mock('groq-sdk', () => ({
+  default: class Groq {
+    chat = { completions: { create } };
+  },
 }));
 
-vi.mock('groq-sdk', () => {
-  class Groq {
-    chat = { completions: { create } };
-  }
-  Groq.BadRequestError = BadRequestError;
-  return { default: Groq };
-});
+// Shaped like groq-sdk's APIError: the parsed response body sits on err.error.
+const groqError = (code) =>
+  Object.assign(new Error('400 Bad Request'), { error: { error: { code } } });
 
 const validProfile = {
   name: 'Ada Lovelace',
@@ -49,6 +48,11 @@ function expectStrictCompatible(node) {
 
 beforeEach(() => {
   create.mockReset();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('generateStructured', () => {
@@ -85,13 +89,19 @@ describe('generateStructured', () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it('treats a Groq 400 as invalid output', async () => {
-    create.mockRejectedValue(new BadRequestError('json_validate_failed'));
+  it('treats a Groq schema-validation 400 as invalid output', async () => {
+    create.mockRejectedValue(groqError(AI.invalidJsonErrorCode));
 
     await expect(generate()).rejects.toMatchObject({
       code: 'AI_INVALID_OUTPUT',
     });
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats other Groq 400s as the service being unavailable', async () => {
+    create.mockRejectedValue(groqError('context_length_exceeded'));
+
+    await expect(generate()).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
   });
 
   it('reports the service as unavailable on network errors', async () => {

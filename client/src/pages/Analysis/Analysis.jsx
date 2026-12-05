@@ -1,0 +1,102 @@
+import { useId, useState } from 'react';
+import { Link } from 'react-router';
+import { analyzeCv } from '../../api/analysis.js';
+import AnalysisResult from '../../components/AnalysisResult.jsx';
+import RequestState from '../../components/RequestState.jsx';
+import { useStoredProfile } from '../../components/useStoredProfile.js';
+import { pageTitle } from '../../constants/labels.js';
+import { MIN_JOB_DESCRIPTION_CHARS } from '../../constants/limits.js';
+import { ROUTES } from '../../constants/routes.js';
+import styles from './Analysis.module.css';
+
+function AnalysisForm({ content }) {
+  const inputId = useId();
+  const [jobDescription, setJobDescription] = useState('');
+  const [analysis, setAnalysis] = useState(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (jobDescription.trim().length < MIN_JOB_DESCRIPTION_CHARS) {
+      setError(
+        `Paste the full job description (at least ${MIN_JOB_DESCRIPTION_CHARS} characters).`,
+      );
+      return;
+    }
+    setError('');
+    setAnalyzing(true);
+    try {
+      setAnalysis(await analyzeCv(content, jobDescription));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  return (
+    <>
+      <form onSubmit={handleSubmit} noValidate>
+        <label htmlFor={inputId} className={styles.label}>
+          Job description
+        </label>
+        <p id={`${inputId}-hint`} className={styles.hint}>
+          Paste the whole posting: responsibilities, requirements and nice to
+          haves.
+        </p>
+        <textarea
+          id={inputId}
+          rows={12}
+          value={jobDescription}
+          onChange={(event) => setJobDescription(event.target.value)}
+          aria-describedby={`${inputId}-hint`}
+          disabled={analyzing}
+        />
+        <div className={styles.actions}>
+          <button type="submit" className="button" disabled={analyzing}>
+            {analyzing ? 'Analysing…' : 'Analyse my CV'}
+          </button>
+        </div>
+        {analyzing && (
+          <p role="status" className={styles.hint}>
+            Comparing your profile with the job. This can take up to half a
+            minute.
+          </p>
+        )}
+        <RequestState error={error} />
+      </form>
+      {analysis && <AnalysisResult analysis={analysis} />}
+    </>
+  );
+}
+
+export default function Analysis() {
+  const { profile, loading, loadError } = useStoredProfile();
+
+  if (loading || loadError) {
+    return <RequestState loading={loading} error={loadError} />;
+  }
+
+  return (
+    <section aria-labelledby="analysis-heading">
+      <title>{pageTitle('Analyse')}</title>
+      <h1 id="analysis-heading">Analyse your CV for a job</h1>
+      {profile ? (
+        <>
+          <p className={styles.hint}>
+            We check your saved profile against the job and suggest
+            improvements. Nothing is changed or saved.
+          </p>
+          <AnalysisForm content={profile} />
+        </>
+      ) : (
+        <p>
+          The analysis uses your saved profile.{' '}
+          <Link to={ROUTES.upload}>Upload a CV</Link> or{' '}
+          <Link to={ROUTES.profile}>fill in your profile</Link> first.
+        </p>
+      )}
+    </section>
+  );
+}

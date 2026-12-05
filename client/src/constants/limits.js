@@ -5,3 +5,5 @@ export const UPLOAD_FIELD_NAME = 'file';
 export const MAX_UPLOAD_MB = 2;
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 export const ACCEPTED_CV_EXTENSIONS = ['.pdf', '.docx'];
+export const MIN_JOB_DESCRIPTION_CHARS = 50;
+export const ATS_MAX_SCORE = 100;

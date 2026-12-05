@@ -10,6 +10,7 @@ const Landing = lazy(() => import('./pages/Landing/Landing.jsx'));
 const Auth = lazy(() => import('./pages/Auth/Auth.jsx'));
 const Profile = lazy(() => import('./pages/Profile/Profile.jsx'));
 const Upload = lazy(() => import('./pages/Upload/Upload.jsx'));
+const Analysis = lazy(() => import('./pages/Analysis/Analysis.jsx'));
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route path={ROUTES.profile} element={<Profile />} />
             <Route path={ROUTES.upload} element={<Upload />} />
+            <Route path={ROUTES.analyze} element={<Analysis />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to={ROUTES.home} replace />} />

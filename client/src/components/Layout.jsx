@@ -39,6 +39,9 @@ export default function Layout() {
             <NavLink to={ROUTES.upload} className={styles.link}>
               Upload CV
             </NavLink>
+            <NavLink to={ROUTES.analyze} className={styles.link}>
+              Analyse
+            </NavLink>
             <span className={styles.email}>{user.email}</span>
             <button
               type="button"

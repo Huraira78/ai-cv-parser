@@ -1,28 +1,10 @@
-import { useEffect, useState } from 'react';
-import { deleteProfile, getProfile, saveProfile } from '../../api/profile.js';
+import { useState } from 'react';
+import { deleteProfile, saveProfile } from '../../api/profile.js';
 import ProfileForm from '../../components/ProfileForm.jsx';
 import RequestState from '../../components/RequestState.jsx';
+import { useStoredProfile } from '../../components/useStoredProfile.js';
 import { pageTitle } from '../../constants/labels.js';
 import styles from './Profile.module.css';
-
-function useStoredProfile() {
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    getProfile()
-      .then((loaded) => active && setProfile(loaded))
-      .catch((err) => active && setLoadError(err.message))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return { profile, setProfile, loading, loadError };
-}
 
 export default function Profile() {
   const { profile, setProfile, loading, loadError } = useStoredProfile();

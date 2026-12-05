@@ -11,6 +11,7 @@ export const API_PATHS = {
   me: '/auth/me',
   profile: '/profile',
   cvUpload: '/cv/upload',
+  analysis: '/analysis',
 };
 
 export const ROUTES = {
@@ -19,4 +20,5 @@ export const ROUTES = {
   signup: '/signup',
   profile: '/profile',
   upload: '/upload',
+  analyze: '/analyze',
 };

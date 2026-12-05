@@ -1,4 +1,5 @@
-import app, { connectDb } from './app.js';
+import app from './app.js';
+import { connectDb } from './config/db.js';
 import { env } from './config/env.js';
 
 await connectDb();

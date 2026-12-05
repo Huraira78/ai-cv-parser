@@ -2,7 +2,6 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import mongoose from 'mongoose';
 import {
   API_RESPONSE_HEADERS,
   ERRORS,
@@ -13,26 +12,6 @@ import {
 import { env } from './config/env.js';
 import { AppError, errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.js';
-
-let connection;
-
-/** Connects to MongoDB once per process; warm serverless invocations reuse the cached promise. */
-export function connectDb() {
-  // Tests open their own in-memory connection before the app needs one.
-  if (mongoose.connection.readyState === mongoose.ConnectionStates.connected) {
-    return Promise.resolve();
-  }
-  connection ??= mongoose.connect(env.MONGODB_URI).catch((err) => {
-    connection = undefined; // let the next request retry instead of caching the failure
-    throw err;
-  });
-  return connection;
-}
-
-async function withDb(req, res, next) {
-  await connectDb();
-  next();
-}
 
 const app = express();
 
@@ -49,7 +28,7 @@ app.use(cookieParser());
 app.get(ROUTES.health, (req, res) => {
   res.json({ status: 'ok' });
 });
-app.use(ROUTES.auth, withDb, authRouter);
+app.use(ROUTES.auth, authRouter);
 
 app.use(() => {
   throw new AppError(ERRORS.NOT_FOUND);

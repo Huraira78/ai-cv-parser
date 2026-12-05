@@ -15,6 +15,8 @@ export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after 72 bytes
 export const MONGO_DUPLICATE_KEY_CODE = 11000;
 
+export const AUTH_RATE_LIMIT = { windowMs: 15 * 60 * 1000, limit: 20 };
+
 // CV data must never be indexed by search engines or cached by a CDN.
 export const API_RESPONSE_HEADERS = {
   'X-Robots-Tag': 'noindex',
@@ -47,6 +49,11 @@ export const ERRORS = {
     code: 'PAYLOAD_TOO_LARGE',
     status: 413,
     message: 'The request body is too large.',
+  },
+  RATE_LIMITED: {
+    code: 'RATE_LIMITED',
+    status: 429,
+    message: 'Too many requests. Please wait a few minutes and try again.',
   },
   INTERNAL: {
     code: 'INTERNAL_ERROR',

@@ -89,6 +89,25 @@ describe('POST /api/auth/login', () => {
   });
 });
 
+describe('auth rate limit', () => {
+  it('returns 429 once one IP exceeds the signup/login limit', async () => {
+    // A dedicated client IP (trusted via X-Forwarded-For) keeps other tests out of this bucket.
+    const attempt = () =>
+      request(app)
+        .post('/api/auth/login')
+        .set('X-Forwarded-For', '203.0.113.7')
+        .send({});
+
+    for (let i = 0; i < 20; i += 1) {
+      expect((await attempt()).status).toBe(400);
+    }
+    const blocked = await attempt();
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+  });
+});
+
 describe('GET /api/auth/me', () => {
   it('returns 401 without a cookie', async () => {
     const res = await request(app).get('/api/auth/me');

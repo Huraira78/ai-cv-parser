@@ -1,0 +1,42 @@
+.card {
+  max-width: 26rem;
+  margin: var(--space-4) auto;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.card h1 {
+  margin-top: 0;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+
+.field input {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 400;
+}
+
+.hint {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.switch {
+  margin-bottom: 0;
+  color: var(--color-muted);
+}

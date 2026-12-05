@@ -20,6 +20,10 @@ function toAppError(err) {
       'The request body is not valid JSON.',
     );
   }
+  // Other client errors raised by Express/body-parser (bad charset, aborted request, ...).
+  if (err.expose && err.status >= 400 && err.status < 500) {
+    return new AppError({ ...ERRORS.BAD_REQUEST, status: err.status });
+  }
   return null;
 }
 

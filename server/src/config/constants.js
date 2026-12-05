@@ -29,6 +29,11 @@ export const ERRORS = {
     status: 400,
     message: 'The request is invalid.',
   },
+  BAD_REQUEST: {
+    code: 'BAD_REQUEST',
+    status: 400,
+    message: 'The request could not be processed.',
+  },
   UNAUTHENTICATED: {
     code: 'UNAUTHENTICATED',
     status: 401,

@@ -34,4 +34,14 @@ describe('app', () => {
     });
     expect(res.headers['x-robots-tag']).toBe('noindex');
   });
+
+  it('other body parser client errors keep their 4xx status', async () => {
+    const res = await request(app)
+      .post('/api/does-not-exist')
+      .set('Content-Type', 'application/json; charset=latin9')
+      .send('{}');
+
+    expect(res.status).toBe(415);
+    expect(res.body.error.code).toBe('BAD_REQUEST');
+  });
 });

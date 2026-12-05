@@ -129,6 +129,19 @@ describe('/api/profile', () => {
     expect(wrongType.status).toBe(400);
   });
 
+  it('rejects required entry fields that are blank after trimming', async () => {
+    const ada = await signedInUser('ada@example.com');
+    const blankTitle = {
+      ...profileA,
+      experience: [{ ...profileA.experience[0], title: '   ' }],
+    };
+
+    const res = await ada.put('/api/profile').send(blankTitle);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/experience\.0\.title/);
+  });
+
   it('never lets user B read, change or delete user A’s profile', async () => {
     const ada = await signedInUser('ada@example.com');
     const bob = await signedInUser('bob@example.com');

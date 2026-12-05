@@ -4,6 +4,8 @@ import { z } from 'zod';
 // It only uses Groq strict-mode features: every key required, optional values as nullable strings and
 // no length keywords. The 100 kB JSON body limit bounds request size instead.
 const text = z.string().trim();
+// A refinement, not .min(1), so the generated JSON schema gets no minLength keyword.
+const requiredText = text.refine((value) => value.length > 0, 'is required.');
 const optionalText = text.nullable();
 const textList = z.array(text);
 
@@ -19,7 +21,7 @@ export const profileSchema = z.object({
   skills: textList,
   education: z.array(
     z.object({
-      institution: text,
+      institution: requiredText,
       degree: optionalText,
       field: optionalText,
       startDate: optionalText,
@@ -29,8 +31,8 @@ export const profileSchema = z.object({
   ),
   experience: z.array(
     z.object({
-      title: text,
-      company: text,
+      title: requiredText,
+      company: requiredText,
       location: optionalText,
       startDate: optionalText,
       endDate: optionalText,
@@ -39,7 +41,7 @@ export const profileSchema = z.object({
   ),
   projects: z.array(
     z.object({
-      name: text,
+      name: requiredText,
       description: optionalText,
       technologies: textList,
       link: optionalText,

@@ -17,6 +17,21 @@ function toJsonSchema(schema) {
   return jsonSchema;
 }
 
+/**
+ * Wraps untrusted text in a <tag> block for a prompt. Every copy of the tag inside is removed,
+ * repeating until stable so nested input such as "<</cv>/cv>" cannot rebuild one and break out.
+ */
+export function wrapUntrusted(tag, text) {
+  const tagPattern = new RegExp(`<\\s*/?\\s*${tag}\\s*>`, 'gi');
+  let inner = text;
+  let previous;
+  do {
+    previous = inner;
+    inner = inner.replace(tagPattern, '');
+  } while (inner !== previous);
+  return `<${tag}>\n${inner}\n</${tag}>`;
+}
+
 function parseOutput(completion, schema) {
   try {
     return schema.parse(JSON.parse(completion.choices[0]?.message?.content));

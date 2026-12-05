@@ -3,6 +3,7 @@ export const ROUTES = {
   auth: '/api/auth',
   profile: '/api/profile',
   cv: '/api/cv',
+  analysis: '/api/analysis',
 };
 
 export const TRUST_PROXY_HOPS = 1;
@@ -43,6 +44,15 @@ export const MAX_PDF_PAGES = 20;
 export const MIN_CV_TEXT_CHARS = 200;
 // Caps what is sent to the model, bounding cost and latency.
 export const MAX_CV_TEXT_CHARS = 15_000;
+export const MAX_JOB_TEXT_CHARS = 8_000;
+// Shorter job descriptions hold too little to analyse.
+export const MIN_JOB_DESCRIPTION_CHARS = 50;
+// Caps on model output: terms the score checks, and suggestions shown to the user.
+export const MAX_JOB_TERMS = 30;
+export const MAX_SUGGESTIONS = 8;
+
+// ATS readiness points out of 100; computed in code (services/atsScore), never by the model.
+export const ATS_WEIGHTS = { keywords: 50, skills: 30, sections: 20 };
 
 export const AI = {
   model: 'openai/gpt-oss-120b',

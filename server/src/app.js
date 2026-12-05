@@ -11,6 +11,7 @@ import {
 } from './config/constants.js';
 import { env } from './config/env.js';
 import { AppError, errorHandler } from './middleware/errorHandler.js';
+import { analysisRouter } from './routes/analysis.js';
 import { authRouter } from './routes/auth.js';
 import { cvRouter } from './routes/cv.js';
 import { profileRouter } from './routes/profile.js';
@@ -33,6 +34,7 @@ app.get(ROUTES.health, (req, res) => {
 app.use(ROUTES.auth, authRouter);
 app.use(ROUTES.profile, profileRouter);
 app.use(ROUTES.cv, cvRouter);
+app.use(ROUTES.analysis, analysisRouter);
 
 app.use(() => {
   throw new AppError(ERRORS.NOT_FOUND);

@@ -1,5 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
-import { AUTH_RATE_LIMIT, ERRORS } from '../config/constants.js';
+import { AI_RATE_LIMIT, AUTH_RATE_LIMIT, ERRORS } from '../config/constants.js';
 import { AppError } from './errorHandler.js';
 
 // simplification: the default store is in memory, so each serverless instance counts separately;
@@ -15,3 +15,9 @@ function createLimiter(options) {
 
 /** Per-IP limit for signup and login, against credential stuffing. */
 export const authLimiter = createLimiter(AUTH_RATE_LIMIT);
+
+/** Per-user limit for AI routes (bounds Groq cost); place after requireAuth. */
+export const aiLimiter = createLimiter({
+  ...AI_RATE_LIMIT,
+  keyGenerator: (req) => req.userId,
+});

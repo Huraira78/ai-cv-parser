@@ -2,6 +2,7 @@ export const ROUTES = {
   health: '/api/health',
   auth: '/api/auth',
   profile: '/api/profile',
+  cv: '/api/cv',
 };
 
 export const TRUST_PROXY_HOPS = 1;
@@ -20,6 +21,31 @@ export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after 72 byte
 export const MONGO_DUPLICATE_KEY_CODE = 11000;
 
 export const AUTH_RATE_LIMIT = { windowMs: 15 * 60 * 1000, limit: 20 };
+export const AI_RATE_LIMIT = { windowMs: 60 * 60 * 1000, limit: 20 };
+
+export const UPLOAD = {
+  fieldName: 'file',
+  maxBytes: 2 * 1024 * 1024,
+  // Extension → the only MIME type accepted with it; both must match.
+  types: {
+    '.pdf': 'application/pdf',
+    '.docx':
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  },
+};
+
+// Less text than this usually means a scanned (image-only) CV that needs OCR.
+export const MIN_CV_TEXT_CHARS = 200;
+// Caps what is sent to the model, bounding cost and latency.
+export const MAX_CV_TEXT_CHARS = 15_000;
+
+export const AI = {
+  model: 'openai/gpt-oss-120b',
+  timeoutMs: 30_000,
+  maxAttempts: 2, // the first call plus one retry
+  maxCompletionTokens: 8_192,
+  reasoningEffort: 'low',
+};
 
 // CV data must never be indexed by search engines or cached by a CDN.
 export const API_RESPONSE_HEADERS = {
@@ -48,6 +74,11 @@ export const ERRORS = {
     status: 401,
     message: 'Email or password is incorrect.',
   },
+  NO_FILE: {
+    code: 'NO_FILE',
+    status: 400,
+    message: 'Choose a PDF or DOCX file to upload.',
+  },
   NOT_FOUND: { code: 'NOT_FOUND', status: 404, message: 'Not found.' },
   EMAIL_TAKEN: {
     code: 'EMAIL_TAKEN',
@@ -59,6 +90,28 @@ export const ERRORS = {
     status: 413,
     message: 'The request body is too large.',
   },
+  FILE_TOO_LARGE: {
+    code: 'FILE_TOO_LARGE',
+    status: 413,
+    message: `The file is larger than ${UPLOAD.maxBytes / (1024 * 1024)} MB.`,
+  },
+  UNSUPPORTED_FILE_TYPE: {
+    code: 'UNSUPPORTED_FILE_TYPE',
+    status: 415,
+    message: 'Only PDF and DOCX files are accepted.',
+  },
+  UNREADABLE_FILE: {
+    code: 'UNREADABLE_FILE',
+    status: 422,
+    message:
+      'We could not read this file. Make sure it is a valid PDF or DOCX without a password.',
+  },
+  TEXT_TOO_SHORT: {
+    code: 'TEXT_TOO_SHORT',
+    status: 422,
+    message:
+      'We found little or no text in this file. It may be a scanned image, which needs OCR (text recognition) before it can be parsed.',
+  },
   RATE_LIMITED: {
     code: 'RATE_LIMITED',
     status: 429,
@@ -68,5 +121,16 @@ export const ERRORS = {
     code: 'INTERNAL_ERROR',
     status: 500,
     message: 'Something went wrong. Please try again.',
+  },
+  AI_INVALID_OUTPUT: {
+    code: 'AI_INVALID_OUTPUT',
+    status: 502,
+    message: 'The AI returned an unusable answer. Please try again.',
+  },
+  AI_UNAVAILABLE: {
+    code: 'AI_UNAVAILABLE',
+    status: 503,
+    message:
+      'The AI service is unavailable right now. Please try again shortly.',
   },
 };

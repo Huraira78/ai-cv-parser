@@ -47,12 +47,20 @@ npm test         # server tests only
 
 ## API (so far)
 
-| Method | Path               | Auth | Result                                        |
-| ------ | ------------------ | ---- | --------------------------------------------- |
-| GET    | `/api/health`      |      | 200 `{ status: 'ok' }`                        |
-| POST   | `/api/auth/signup` |      | 201 `{ user }` + session cookie; 409 if taken |
-| POST   | `/api/auth/login`  |      | 200 `{ user }` + session cookie; 401          |
-| POST   | `/api/auth/logout` |      | 204, cookie cleared                           |
-| GET    | `/api/auth/me`     | yes  | 200 `{ user }`; 401 without a valid cookie    |
+| Method | Path               | Auth | Result                                                                           |
+| ------ | ------------------ | ---- | -------------------------------------------------------------------------------- |
+| GET    | `/api/health`      |      | 200 `{ status: 'ok' }`                                                           |
+| POST   | `/api/auth/signup` |      | 201 `{ user }` + session cookie; 409 if taken                                    |
+| POST   | `/api/auth/login`  |      | 200 `{ user }` + session cookie; 401                                             |
+| POST   | `/api/auth/logout` |      | 204, cookie cleared                                                              |
+| GET    | `/api/auth/me`     | yes  | 200 `{ user }`; 401 without a valid cookie                                       |
+| GET    | `/api/profile`     | yes  | 200 `{ profile }` (`null` until saved)                                           |
+| PUT    | `/api/profile`     | yes  | 200 `{ profile }`; creates or replaces it                                        |
+| DELETE | `/api/profile`     | yes  | 204                                                                              |
+| POST   | `/api/cv/upload`   | yes  | multipart field `file` (PDF/DOCX ≤ 2 MB) → 200 `{ profile, truncated }`, unsaved |
+
+Upload errors: 400 `NO_FILE`, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE`,
+422 `UNREADABLE_FILE` / `TEXT_TOO_SHORT` (scanned file, needs OCR), 502 `AI_INVALID_OUTPUT`,
+503 `AI_UNAVAILABLE`, 429 `RATE_LIMITED`.
 
 Errors always look like `{ "error": { "code": "...", "message": "..." } }`.

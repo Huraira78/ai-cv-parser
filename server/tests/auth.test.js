@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
+import { AUTH_COOKIE_NAME, AUTH_RATE_LIMIT } from '../src/config/constants.js';
 
 const credentials = { email: 'Ada@Example.com', password: 'correct-horse-1' };
 let mongo;
@@ -32,7 +33,9 @@ function client() {
 }
 
 function sessionCookie(res) {
-  return res.headers['set-cookie']?.find((c) => c.startsWith('cvp_token='));
+  return res.headers['set-cookie']?.find((c) =>
+    c.startsWith(`${AUTH_COOKIE_NAME}=`),
+  );
 }
 
 describe('POST /api/auth/signup', () => {
@@ -104,7 +107,7 @@ describe('auth rate limit', () => {
     const sameIp = client();
     const attempt = () => sameIp.post('/api/auth/login').send({});
 
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
       expect((await attempt()).status).toBe(400);
     }
     const blocked = await attempt();
@@ -125,7 +128,7 @@ describe('GET /api/auth/me', () => {
   it('returns 401 for a tampered token', async () => {
     const res = await client()
       .get('/api/auth/me')
-      .set('Cookie', 'cvp_token=not.a.real.token');
+      .set('Cookie', `${AUTH_COOKIE_NAME}=not.a.real.token`);
 
     expect(res.status).toBe(401);
   });

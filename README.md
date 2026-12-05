@@ -1,0 +1,58 @@
+# AI CV Parser
+
+A web app where you create an account, build a reusable career profile, upload a CV (PDF or DOCX),
+review the extracted data, get an AI analysis and an ATS readiness score against a job description,
+and save CV versions tailored to different jobs.
+
+> Work in progress. Implemented so far: accounts (signup, login, logout, session) and the app shell.
+
+## Stack
+
+- **client/**: React 19 + Vite, React Router
+- **server/**: Node.js 22 + Express 5 (ES modules), MongoDB Atlas via Mongoose, Groq API
+- **Tests**: Vitest + Supertest, with an in-memory MongoDB (mongodb-memory-server); tests never touch Atlas
+
+## Local setup
+
+Requires Node.js 22 (`nvm use` reads `.nvmrc`).
+
+```sh
+npm ci --prefix server
+npm ci --prefix client
+cp server/.env.example server/.env   # then fill in the values below
+```
+
+| Variable       | What it is                                | How to get it                          |
+| -------------- | ----------------------------------------- | -------------------------------------- |
+| `MONGODB_URI`  | MongoDB connection string                 | MongoDB Atlas → Connect → Drivers      |
+| `JWT_SECRET`   | Signs session cookies (at least 32 chars) | `openssl rand -base64 48`              |
+| `GROQ_API_KEY` | Groq API key (server only)                | console.groq.com → API Keys            |
+| `CLIENT_URL`   | The client's origin, for CORS             | `http://localhost:5173` in development |
+
+The server checks every variable at startup and refuses to start with a clear message if one is missing.
+
+Run both apps in two terminals:
+
+```sh
+npm run dev --prefix server   # API on http://localhost:4000
+npm run dev --prefix client   # app on http://localhost:5173 (proxies /api to the server)
+```
+
+## Checks
+
+```sh
+npm run verify   # lint + format check (both apps), server tests, client build
+npm test         # server tests only
+```
+
+## API (so far)
+
+| Method | Path               | Auth | Result                                        |
+| ------ | ------------------ | ---- | --------------------------------------------- |
+| GET    | `/api/health`      |      | 200 `{ status: 'ok' }`                        |
+| POST   | `/api/auth/signup` |      | 201 `{ user }` + session cookie; 409 if taken |
+| POST   | `/api/auth/login`  |      | 200 `{ user }` + session cookie; 401          |
+| POST   | `/api/auth/logout` |      | 204, cookie cleared                           |
+| GET    | `/api/auth/me`     | yes  | 200 `{ user }`; 401 without a valid cookie    |
+
+Errors always look like `{ "error": { "code": "...", "message": "..." } }`.

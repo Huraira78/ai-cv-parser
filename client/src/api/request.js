@@ -1,5 +1,9 @@
 import { GENERIC_ERROR, NETWORK_ERROR } from '../constants/labels.js';
-import { API_BASE } from '../constants/routes.js';
+import {
+  API_BASE,
+  HTTP_NO_CONTENT,
+  NETWORK_ERROR_CODE,
+} from '../constants/routes.js';
 
 /** An API failure with the server's error code and HTTP status (0 when the network failed). */
 export class ApiError extends Error {
@@ -20,10 +24,12 @@ export async function request(path, { method = 'GET', body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(NETWORK_ERROR, 'NETWORK_ERROR', 0);
+    throw new ApiError(NETWORK_ERROR, NETWORK_ERROR_CODE, 0);
   }
+  if (response.status === HTTP_NO_CONTENT) return null;
   const data = await response.json().catch(() => null);
-  if (!response.ok) {
+  if (!response.ok || data === null) {
+    // A non-JSON body (e.g. an HTML fallback page) is a failure, never a result.
     const { message = GENERIC_ERROR, code } = data?.error ?? {};
     throw new ApiError(message, code, response.status);
   }

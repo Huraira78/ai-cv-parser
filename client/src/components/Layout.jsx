@@ -10,13 +10,17 @@ import { useAuth } from './useAuth.js';
 export default function Layout() {
   const { user, logout } = useAuth();
   const [logoutError, setLogoutError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
     setLogoutError('');
+    setLoggingOut(true);
     try {
       await logout();
     } catch (err) {
       setLogoutError(err.message);
+    } finally {
+      setLoggingOut(false);
     }
   }
 
@@ -37,8 +41,9 @@ export default function Layout() {
               type="button"
               className="button button-secondary"
               onClick={handleLogout}
+              disabled={loggingOut}
             >
-              Log out
+              {loggingOut ? 'Logging out…' : 'Log out'}
             </button>
           </nav>
         )}

@@ -17,8 +17,15 @@ export default function App() {
         <Routes>
           <Route path={ROUTES.home} element={<Landing />} />
           <Route element={<Layout />}>
-            <Route path={ROUTES.login} element={<Auth mode="login" />} />
-            <Route path={ROUTES.signup} element={<Auth mode="signup" />} />
+            {/* Distinct keys so switching forms resets error and pending state. */}
+            <Route
+              path={ROUTES.login}
+              element={<Auth key="login" mode="login" />}
+            />
+            <Route
+              path={ROUTES.signup}
+              element={<Auth key="signup" mode="signup" />}
+            />
             <Route element={<RequireAuth />}>
               <Route path={ROUTES.profile} element={<Profile />} />
             </Route>

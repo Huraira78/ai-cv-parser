@@ -1,6 +1,7 @@
 export const ROUTES = {
   health: '/api/health',
   auth: '/api/auth',
+  profile: '/api/profile',
 };
 
 export const TRUST_PROXY_HOPS = 1;

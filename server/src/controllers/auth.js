@@ -24,6 +24,8 @@ export async function login(req, res) {
   res.cookie(AUTH_COOKIE_NAME, token, cookieOptions).json({ user });
 }
 
+// simplification: JWTs are stateless, so logout only clears the cookie and a copied token stays
+// valid until it expires; upgrade path is a tokenVersion on User checked in requireAuth.
 export function logout(req, res) {
   res.clearCookie(AUTH_COOKIE_NAME, cookieOptions).status(204).end();
 }

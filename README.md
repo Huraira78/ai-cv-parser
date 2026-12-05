@@ -58,6 +58,12 @@ npm test         # server tests only
 | PUT    | `/api/profile`     | yes  | 200 `{ profile }`; creates or replaces it                                        |
 | DELETE | `/api/profile`     | yes  | 204                                                                              |
 | POST   | `/api/cv/upload`   | yes  | multipart field `file` (PDF/DOCX ≤ 2 MB) → 200 `{ profile, truncated }`, unsaved |
+| POST   | `/api/analysis`    | yes  | `{ content, jobDescription }` → 200 `{ analysis }`, nothing stored               |
+
+`analysis` is `{ atsScore, breakdown, missingKeywords, suggestions }`. The ATS readiness score
+(a heuristic, not a hiring prediction) is computed in code from the skills and keywords the model
+extracts from the job: keyword alignment 50, relevant skills 30, sections and formatting 20.
+Upload and analysis share a per-user AI limit of 20 requests per hour.
 
 Upload errors: 400 `NO_FILE`, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE`,
 422 `UNREADABLE_FILE` / `TEXT_TOO_SHORT` (scanned file, needs OCR), 502 `AI_INVALID_OUTPUT`,

@@ -1,13 +1,18 @@
 import { useState } from 'react';
-import { deleteProfile, saveProfile } from '../../api/profile.js';
+import { deleteProfile, getProfile, saveProfile } from '../../api/profile.js';
 import ProfileForm from '../../components/ProfileForm.jsx';
 import RequestState from '../../components/RequestState.jsx';
-import { useStoredProfile } from '../../components/useStoredProfile.js';
+import { useLoad } from '../../components/useLoad.js';
 import { pageTitle } from '../../constants/labels.js';
 import styles from './Profile.module.css';
 
 export default function Profile() {
-  const { profile, setProfile, loading, loadError } = useStoredProfile();
+  const {
+    data: profile,
+    setData: setProfile,
+    loading,
+    error: loadError,
+  } = useLoad(getProfile);
   const [pending, setPending] = useState(''); // '' | 'save' | 'delete'
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');

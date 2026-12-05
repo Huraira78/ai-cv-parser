@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { analyzeCv } from '../../api/analysis.js';
+import { getProfile } from '../../api/profile.js';
 import AnalysisResult from '../../components/AnalysisResult.jsx';
 import RequestState from '../../components/RequestState.jsx';
-import { useStoredProfile } from '../../components/useStoredProfile.js';
+import { useLoad } from '../../components/useLoad.js';
 import { pageTitle } from '../../constants/labels.js';
 import { MIN_JOB_DESCRIPTION_CHARS } from '../../constants/limits.js';
 import { ROUTES } from '../../constants/routes.js';
@@ -72,10 +73,10 @@ function AnalysisForm({ content }) {
 }
 
 export default function Analysis() {
-  const { profile, loading, loadError } = useStoredProfile();
+  const { data: profile, loading, error } = useLoad(getProfile);
 
-  if (loading || loadError) {
-    return <RequestState loading={loading} error={loadError} />;
+  if (loading || error) {
+    return <RequestState loading={loading} error={error} />;
   }
 
   return (

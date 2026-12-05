@@ -197,12 +197,16 @@ function EntrySection({ idPrefix, section, entries, onChange }) {
   );
 }
 
-/** Edits a full profile; reused by the Profile page and the CV upload review. */
+/**
+ * Edits a full profile; reused by the Profile page, the CV upload review and CV versions.
+ * `children` render first inside the same form (e.g. a version's own fields).
+ */
 export default function ProfileForm({
   profile,
   onSubmit,
   submitLabel,
   submitting,
+  children,
 }) {
   const idPrefix = useId();
   const [draft, setDraft] = useState(() => createDraft(profile));
@@ -216,6 +220,7 @@ export default function ProfileForm({
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
+      {children}
       <fieldset className={styles.section}>
         <legend>About you</legend>
         <FieldGroup

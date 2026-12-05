@@ -42,6 +42,9 @@ export default function Layout() {
             <NavLink to={ROUTES.analyze} className={styles.link}>
               Analyse
             </NavLink>
+            <NavLink to={ROUTES.versions} className={styles.link}>
+              Versions
+            </NavLink>
             <span className={styles.email}>{user.email}</span>
             <button
               type="button"

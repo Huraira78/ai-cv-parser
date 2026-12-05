@@ -13,8 +13,8 @@ const envSchema = z.object({
     ),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   GROQ_API_KEY: z.string().min(1, 'is required'),
-  // CORS compares origins exactly, so a trailing slash would block every request.
-  CLIENT_URL: z.url().transform((url) => url.replace(/\/$/, '')),
+  // CORS compares origins exactly, so any trailing slash or path would block every request.
+  CLIENT_URL: z.url().transform((url) => new URL(url).origin),
 });
 
 const parsed = envSchema.safeParse(process.env);

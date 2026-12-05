@@ -30,11 +30,7 @@ function toAppError(err) {
 /** Central error handler: every error leaves the API as { error: { code, message } }. */
 export function errorHandler(err, req, res, _next) {
   const appError = toAppError(err);
-  if (appError) {
-    const { status, code, message } = appError;
-    return res.status(status).json({ error: { code, message } });
-  }
-  console.error(err);
-  const { status, code, message } = ERRORS.INTERNAL;
+  if (!appError) console.error(err);
+  const { status, code, message } = appError ?? ERRORS.INTERNAL;
   res.status(status).json({ error: { code, message } });
 }

@@ -6,7 +6,7 @@ import {
 } from '../constants/routes.js';
 
 /** An API failure with the server's error code and HTTP status (0 when the network failed). */
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(message, code, status) {
     super(message);
     this.code = code;

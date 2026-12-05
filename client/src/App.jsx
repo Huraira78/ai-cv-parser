@@ -12,27 +12,32 @@ const Profile = lazy(() => import('./pages/Profile/Profile.jsx'));
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Suspense fallback={<RequestState loading />}>
-        <Routes>
-          <Route path={ROUTES.home} element={<Landing />} />
-          <Route element={<Layout />}>
-            {/* Distinct keys so switching forms resets error and pending state. */}
-            <Route
-              path={ROUTES.login}
-              element={<Auth key="login" mode="login" />}
-            />
-            <Route
-              path={ROUTES.signup}
-              element={<Auth key="signup" mode="signup" />}
-            />
-            <Route element={<RequireAuth />}>
-              <Route path={ROUTES.profile} element={<Profile />} />
-            </Route>
+    <Suspense fallback={<RequestState loading />}>
+      <Routes>
+        <Route path={ROUTES.home} element={<Landing />} />
+        {/* The session is only loaded for app pages, so the public landing page makes no API call. */}
+        <Route
+          element={
+            <AuthProvider>
+              <Layout />
+            </AuthProvider>
+          }
+        >
+          {/* Distinct keys so switching forms resets error and pending state. */}
+          <Route
+            path={ROUTES.login}
+            element={<Auth key="login" mode="login" />}
+          />
+          <Route
+            path={ROUTES.signup}
+            element={<Auth key="signup" mode="signup" />}
+          />
+          <Route element={<RequireAuth />}>
+            <Route path={ROUTES.profile} element={<Profile />} />
           </Route>
-          <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
-        </Routes>
-      </Suspense>
-    </AuthProvider>
+        </Route>
+        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+      </Routes>
+    </Suspense>
   );
 }

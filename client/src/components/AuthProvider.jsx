@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as authApi from '../api/auth.js';
 import { HTTP_UNAUTHORIZED } from '../constants/routes.js';
 import { AuthContext } from './useAuth.js';
@@ -32,22 +32,19 @@ export default function AuthProvider({ children }) {
     };
   }, []);
 
-  const value = useMemo(
-    () => ({
-      user,
-      checking,
-      error,
-      signup: async (credentials) =>
-        startSession(await authApi.signup(credentials)),
-      login: async (credentials) =>
-        startSession(await authApi.login(credentials)),
-      logout: async () => {
-        await authApi.logout();
-        setUser(null);
-      },
-    }),
-    [user, checking, error],
-  );
+  const value = {
+    user,
+    checking,
+    error,
+    signup: async (credentials) =>
+      startSession(await authApi.signup(credentials)),
+    login: async (credentials) =>
+      startSession(await authApi.login(credentials)),
+    logout: async () => {
+      await authApi.logout();
+      setUser(null);
+    },
+  };
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

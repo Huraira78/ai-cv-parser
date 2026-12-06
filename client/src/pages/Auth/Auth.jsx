@@ -9,7 +9,8 @@ import styles from './Auth.module.css';
 
 const MODES = {
   login: {
-    title: 'Log in',
+    title: 'Welcome back',
+    subtitle: 'Log in to keep tailoring your CV.',
     submit: 'Log in',
     pending: 'Logging in…',
     success: 'Welcome back!',
@@ -19,6 +20,7 @@ const MODES = {
   },
   signup: {
     title: 'Create your account',
+    subtitle: 'Free, and your CV file is never stored.',
     submit: 'Create account',
     pending: 'Creating account…',
     success: 'Your account is ready.',
@@ -58,38 +60,54 @@ export default function Auth({ mode }) {
   const isSignup = mode === 'signup';
 
   return (
-    <section className={styles.card} aria-labelledby="auth-heading">
-      <title>{pageTitle(config.title)}</title>
-      <h1 id="auth-heading">{config.title}</h1>
-      <form className={styles.form} onSubmit={handleSubmit}>
-        <label className={styles.field}>
-          Email
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        <label className={styles.field}>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete={config.passwordAutoComplete}
-            minLength={isSignup ? PASSWORD_MIN_LENGTH : undefined}
-            aria-describedby={isSignup ? 'password-hint' : undefined}
-            required
-          />
-        </label>
-        {isSignup && (
-          <p id="password-hint" className={styles.hint}>
-            At least {PASSWORD_MIN_LENGTH} characters.
-          </p>
-        )}
-        <button type="submit" className="button" disabled={submitting}>
-          {submitting ? config.pending : config.submit}
-        </button>
-      </form>
-      <p className={styles.switch}>
-        {config.switchText}{' '}
-        <Link to={config.switchLink.to}>{config.switchLink.label}</Link>
-      </p>
-    </section>
+    <div className={styles.wrap}>
+      <section className={styles.card} aria-labelledby="auth-heading">
+        <title>{pageTitle(config.title)}</title>
+        <img
+          src="/logo.svg"
+          alt=""
+          width="56"
+          height="56"
+          className={styles.mark}
+        />
+        <h1 id="auth-heading">{config.title}</h1>
+        <p className={styles.subtitle}>{config.subtitle}</p>
+        <form className={styles.form} onSubmit={handleSubmit}>
+          <label className={styles.field}>
+            Email
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+            />
+          </label>
+          <label className={styles.field}>
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete={config.passwordAutoComplete}
+              minLength={isSignup ? PASSWORD_MIN_LENGTH : undefined}
+              aria-describedby={isSignup ? 'password-hint' : undefined}
+              required
+            />
+          </label>
+          {isSignup && (
+            <p id="password-hint" className={styles.hint}>
+              At least {PASSWORD_MIN_LENGTH} characters.
+            </p>
+          )}
+          <button type="submit" className="button" disabled={submitting}>
+            {submitting ? config.pending : config.submit}
+          </button>
+        </form>
+        <p className={styles.switch}>
+          {config.switchText}{' '}
+          <Link to={config.switchLink.to}>{config.switchLink.label}</Link>
+        </p>
+      </section>
+    </div>
   );
 }

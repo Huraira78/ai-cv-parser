@@ -117,6 +117,28 @@ select:focus {
   box-shadow: var(--shadow-sm);
 }
 
+/* Circular score gauge: set --score (0–100) inline; the number goes inside. */
+.score-ring {
+  --score: 0;
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 7rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--color-surface) 78%, transparent 79%),
+    conic-gradient(
+      var(--color-primary) 0,
+      var(--color-violet) calc(var(--score) * 1%),
+      var(--color-surface-soft) 0
+    );
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
 .button {
   display: inline-flex;
   align-items: center;

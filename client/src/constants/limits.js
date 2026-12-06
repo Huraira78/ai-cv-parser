@@ -9,3 +9,4 @@ export const MIN_JOB_DESCRIPTION_CHARS = 50;
 export const MAX_JOB_DESCRIPTION_CHARS = 8_000;
 export const ATS_MAX_SCORE = 100;
 export const VERSION_TITLE_MAX_CHARS = 120;
+export const MAX_VERSIONS_PER_USER = 20;

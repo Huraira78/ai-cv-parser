@@ -4,7 +4,7 @@ A web app where you create an account, build a reusable career profile, upload a
 review the extracted data, get an AI analysis and an ATS readiness score against a job description,
 and save CV versions tailored to different jobs.
 
-> Work in progress. Implemented so far: accounts (signup, login, logout, session) and the app shell.
+Live: https://ai-cv-parser-app.vercel.app
 
 ## Stack
 
@@ -44,6 +44,23 @@ npm run dev --prefix client   # app on http://localhost:5173 (proxies /api to th
 npm run verify   # lint + format check (both apps), server tests, client build
 npm test         # server tests only
 ```
+
+## Deployment (Vercel)
+
+Two Vercel projects deploy from this repository:
+
+| Project            | Root Directory | Production URL                      |
+| ------------------ | -------------- | ----------------------------------- |
+| `ai-cv-parser-app` | `client`       | https://ai-cv-parser-app.vercel.app |
+| `ai-cv-parser-api` | `server`       | https://ai-cv-parser-api.vercel.app |
+
+- The server project runs `src/app.js` as one Express function (`server/vercel.json`) and needs
+  `MONGODB_URI`, `JWT_SECRET`, `GROQ_API_KEY` and `CLIENT_URL` (the client URL above). The client needs none.
+- The client rewrites `/api/*` to the server (`client/vercel.json`), so the browser only talks to the
+  client domain and the session cookie stays first-party. Client previews also call the production
+  API and database.
+- With the GitHub repository connected, every pull request gets a preview and every merge to `main`
+  deploys production. Check a deployment with `curl https://ai-cv-parser-app.vercel.app/api/health`.
 
 ## API
 

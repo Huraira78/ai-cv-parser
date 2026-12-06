@@ -1,30 +1,47 @@
 :root {
-  --color-bg: #f7f7f8;
+  --color-bg: #f7f7fd;
   --color-surface: #ffffff;
-  --color-text: #1b1b1f;
-  --color-muted: #55555f;
-  --color-border: #d4d4dc;
-  --color-primary: #3346d3;
-  --color-primary-hover: #2636a8;
+  --color-surface-soft: #f1f0fe;
+  --color-text: #0f172a;
+  --color-muted: #475569;
+  --color-border: #e2e8f0;
+  --color-primary: #4f46e5;
+  --color-primary-strong: #4338ca;
+  --color-violet: #9333ea;
+  --color-accent: #06b6d4;
   --color-on-primary: #ffffff;
-  --color-danger: #b42318;
-  --radius: 8px;
+  --color-success: #059669;
+  --color-danger: #dc2626;
+  --gradient-primary: linear-gradient(
+    135deg,
+    var(--color-primary),
+    var(--color-violet)
+  );
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --shadow-lg: 0 12px 32px -8px rgb(79 70 229 / 0.25);
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
   --space-4: 1.5rem;
   --space-5: 2.5rem;
-  --content-width: 56rem;
+  --space-6: 4rem;
+  --content-width: 64rem;
+  --header-height: 4rem;
 
   font-family:
+    'Inter Variable',
     system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
     sans-serif;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--color-text);
   background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -37,14 +54,53 @@ body {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:hover {
+  color: var(--color-primary-strong);
+}
+
 input,
-textarea {
+textarea,
+select {
   width: 100%;
-  padding: var(--space-2);
+  padding: 0.625rem 0.875rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
   font: inherit;
   font-weight: 400;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: #c7d2fe;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px rgb(79 70 229 / 0.15);
+  outline: none;
 }
 
 :focus-visible {
@@ -52,33 +108,82 @@ textarea {
   outline-offset: 2px;
 }
 
+/* Shared surface for every boxed section. */
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
 .button {
-  display: inline-block;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0.625rem 1.25rem;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--color-primary);
+  background: var(--gradient-primary);
   color: var(--color-on-primary);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: var(--shadow-lg);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    filter 0.15s;
 }
 
 .button:hover {
-  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
 .button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
 }
 
-.button-secondary {
-  background: transparent;
+.button-secondary,
+.button-danger {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.button-secondary,
+.button-secondary:hover {
   color: var(--color-primary);
 }
 
 .button-secondary:hover {
-  background: var(--color-surface);
+  border-color: #c7d2fe;
+  background: var(--color-surface-soft);
+  filter: none;
+}
+
+.button-danger,
+.button-danger:hover {
+  color: var(--color-danger);
+}
+
+.button-danger:hover {
+  border-color: #fecaca;
+  background: #fef2f2;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

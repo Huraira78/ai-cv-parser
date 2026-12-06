@@ -1,10 +1,17 @@
 import { Suspense, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
-import { APP_NAME } from '../constants/labels.js';
+import { NavLink, Outlet } from 'react-router';
 import { ROUTES } from '../constants/routes.js';
 import styles from './Layout.module.css';
+import Logo from './Logo.jsx';
 import RequestState from './RequestState.jsx';
 import { useAuth } from './useAuth.js';
+
+const NAV_LINKS = [
+  { to: ROUTES.profile, label: 'Profile' },
+  { to: ROUTES.upload, label: 'Upload CV' },
+  { to: ROUTES.analyze, label: 'Analyse' },
+  { to: ROUTES.versions, label: 'Versions' },
+];
 
 /** Shell for every app page: header, navigation and a noindex robots tag. */
 export default function Layout() {
@@ -28,34 +35,34 @@ export default function Layout() {
     <>
       <meta name="robots" content="noindex" />
       <header className={styles.header}>
-        <Link to={ROUTES.home} className={styles.brand}>
-          {APP_NAME}
-        </Link>
-        {user && (
-          <nav aria-label="Main" className={styles.nav}>
-            <NavLink to={ROUTES.profile} className={styles.link}>
-              Profile
-            </NavLink>
-            <NavLink to={ROUTES.upload} className={styles.link}>
-              Upload CV
-            </NavLink>
-            <NavLink to={ROUTES.analyze} className={styles.link}>
-              Analyse
-            </NavLink>
-            <NavLink to={ROUTES.versions} className={styles.link}>
-              Versions
-            </NavLink>
-            <span className={styles.email}>{user.email}</span>
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={handleLogout}
-              disabled={loggingOut}
-            >
-              {loggingOut ? 'Logging out…' : 'Log out'}
-            </button>
-          </nav>
-        )}
+        <div className={styles.bar}>
+          <Logo />
+          {user && (
+            <>
+              <nav aria-label="Main" className={styles.nav}>
+                {NAV_LINKS.map(({ to, label }) => (
+                  <NavLink key={to} to={to} className={styles.link}>
+                    {label}
+                  </NavLink>
+                ))}
+              </nav>
+              <div className={styles.account}>
+                <span className={styles.avatar} aria-hidden="true">
+                  {user.email[0].toUpperCase()}
+                </span>
+                <span className={styles.email}>{user.email}</span>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                >
+                  {loggingOut ? 'Logging out…' : 'Log out'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </header>
       <main className={styles.main}>
         <RequestState error={logoutError} />

@@ -7,7 +7,9 @@ const SECTION_CHECKS = [
   (cv) => cv.skills.length > 0,
   (cv) => cv.experience.length > 0,
   (cv) => cv.education.length > 0,
-  (cv) => cv.experience.every((job) => Boolean(job.startDate)),
+  (cv) =>
+    cv.experience.length > 0 &&
+    cv.experience.every((job) => Boolean(job.startDate)),
 ];
 
 const normalise = (text) => text.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -21,11 +23,14 @@ function allText(value) {
   return [];
 }
 
-// Whole-term match that works for terms with symbols ("C++", "Node.js");
-// "Java" does not match inside "JavaScript".
+// Whole-term match: "Java" is not found in "JavaScript", nor "C" in "C++" or "C#". A term that
+// starts or ends with a symbol (".NET", "C++") has no boundary on that side, so ".NET"
+// is found in "ASP.NET".
 function containsTerm(text, term) {
   const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`).test(text);
+  const before = /^[a-z0-9]/.test(term) ? '(?<![a-z0-9])' : '';
+  const after = /[a-z0-9]$/.test(term) ? '(?![a-z0-9+#])' : '';
+  return new RegExp(`${before}${escaped}${after}`).test(text);
 }
 
 // Trims, drops blanks and case-insensitive duplicates (also across lists via `taken`), caps the count.

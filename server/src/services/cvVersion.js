@@ -38,6 +38,8 @@ export async function listVersions(userId) {
 
 /** Creates a CV version for the user, up to MAX_VERSIONS_PER_USER. */
 export async function createVersion(userId, fields) {
+  // simplification: count-then-insert is not atomic, so parallel creates can pass the cap by a
+  // few; upgrade to a per-user counter with a conditional $inc if the cap must be exact.
   if ((await versions.countVersions(userId)) >= MAX_VERSIONS_PER_USER) {
     throw new AppError(ERRORS.VERSION_LIMIT);
   }
@@ -49,13 +51,24 @@ export async function getVersion(userId, id) {
   return foundVersion(await versions.findVersion(userId, id));
 }
 
-/** Replaces a version's fields; the saved analysis is cleared because it no longer matches. */
-export async function updateVersion(userId, id, fields) {
-  const updated = await versions.updateVersion(userId, id, {
+// Writes only if nobody changed the version since `updatedAt`: NOT_FOUND if it is missing
+// (or another user's), VERSION_CHANGED if it was edited or analysed in the meantime.
+async function updateIfUnchanged(userId, id, updatedAt, fields) {
+  const updated = await versions.updateVersion(userId, id, updatedAt, fields);
+  if (updated) return toVersion(updated);
+  await getVersion(userId, id);
+  throw new AppError(ERRORS.VERSION_CHANGED);
+}
+
+/**
+ * Replaces a version's fields if it is unchanged since the `updatedAt` the client loaded.
+ * The saved analysis is cleared because it no longer matches.
+ */
+export function updateVersion(userId, id, { updatedAt, ...fields }) {
+  return updateIfUnchanged(userId, id, new Date(updatedAt), {
     ...fields,
     analysis: null,
   });
-  return foundVersion(updated);
 }
 
 /** Deletes one of the user's versions. */
@@ -76,12 +89,5 @@ export async function analyzeVersion(userId, id) {
     throw new AppError(ERRORS.JOB_DESCRIPTION_REQUIRED);
   }
   const analysis = await analyzeCv(version.content, jobDescription);
-  const saved = await versions.saveAnalysis(
-    userId,
-    id,
-    version.updatedAt,
-    analysis,
-  );
-  if (!saved) throw new AppError(ERRORS.VERSION_CHANGED);
-  return toVersion(saved);
+  return updateIfUnchanged(userId, id, version.updatedAt, { analysis });
 }

@@ -126,7 +126,8 @@ beforeAll(async () => {
 beforeEach(() => {
   create.mockReset();
   extractRawText.mockReset();
-  // Expected AI and parser failures are logged; keep the test output readable.
+  // AI calls and expected failures are logged; keep the test output readable.
+  vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });

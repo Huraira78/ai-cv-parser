@@ -48,6 +48,7 @@ function expectStrictCompatible(node) {
 
 beforeEach(() => {
   create.mockReset();
+  vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 

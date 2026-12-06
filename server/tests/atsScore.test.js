@@ -62,11 +62,21 @@ describe('computeAtsScore', () => {
   });
 
   it('matches whole terms only', () => {
-    const content = { ...cv, skills: ['JavaScript'] };
+    const content = { ...cv, skills: ['JavaScript', 'C++', 'C#', 'ASP.NET'] };
 
-    const result = score({ requiredSkills: ['Java'] }, content);
+    const result = score(
+      { requiredSkills: ['Java', 'C', '.NET', 'C#'] },
+      content,
+    );
 
-    expect(result.missingKeywords).toEqual(['Java']);
+    expect(result.missingKeywords).toEqual(['Java', 'C']);
+  });
+
+  it('gives no dates point when there is no experience', () => {
+    const result = score({}, { ...cv, experience: [] });
+
+    // Two of six checks fail: experience present, and dates on experience.
+    expect(result.breakdown.sections.score).toBe(13);
   });
 
   it('looks for required skills only in the skills section and project technologies', () => {

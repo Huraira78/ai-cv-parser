@@ -3,7 +3,11 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
-import { AUTH_COOKIE_NAME, AUTH_RATE_LIMIT } from '../src/config/constants.js';
+import {
+  AUTH_COOKIE_NAME,
+  AUTH_RATE_LIMIT,
+  SIGNUP_RATE_LIMIT,
+} from '../src/config/constants.js';
 
 const credentials = { email: 'Ada@Example.com', password: 'correct-horse-1' };
 let mongo;
@@ -102,8 +106,8 @@ describe('POST /api/auth/login', () => {
   });
 });
 
-describe('auth rate limit', () => {
-  it('returns 429 once one IP exceeds the signup/login limit', async () => {
+describe('auth rate limits', () => {
+  it('returns 429 once one IP exceeds the login limit', async () => {
     const sameIp = client();
     const attempt = () => sameIp.post('/api/auth/login').send({});
 
@@ -114,6 +118,18 @@ describe('auth rate limit', () => {
 
     expect(blocked.status).toBe(429);
     expect(blocked.body.error.code).toBe('RATE_LIMITED');
+  });
+
+  it('limits new accounts per IP separately from logins', async () => {
+    const sameIp = client();
+    const attempt = () => sameIp.post('/api/auth/signup').send({});
+
+    for (let i = 0; i < SIGNUP_RATE_LIMIT.limit; i += 1) {
+      expect((await attempt()).status).toBe(400);
+    }
+
+    expect((await attempt()).status).toBe(429);
+    expect((await sameIp.post('/api/auth/login').send({})).status).toBe(400);
   });
 });
 

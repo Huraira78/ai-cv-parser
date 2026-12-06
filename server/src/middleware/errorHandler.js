@@ -27,11 +27,33 @@ function toAppError(err) {
   return null;
 }
 
+/**
+ * A log-safe summary of an error's cause: names and codes only. Messages are left out
+ * because parser and Groq errors can quote CV text, which is personal data.
+ */
+export function describeCause(cause) {
+  if (!cause) return undefined;
+  return {
+    name: cause.name,
+    code: cause.code ?? cause.error?.error?.code,
+    status: cause.status,
+  };
+}
+
 /** Central error handler: every error leaves the API as { error: { code, message } }. */
 export function errorHandler(err, req, res, _next) {
   const appError = toAppError(err);
-  // Server-side failures are logged (Node prints the cause chain); client errors are not.
-  if (!appError || appError.status >= 500) console.error(err);
+  const context = {
+    method: req.method,
+    path: req.originalUrl,
+    userId: req.userId,
+  };
+  if (!appError) {
+    console.error(context, err); // an unexpected bug: full error and stack
+  } else if (appError.status >= 500 || appError.cause) {
+    const cause = describeCause(appError.cause);
+    console.warn({ ...context, code: appError.code, cause });
+  }
   const { status, code, message } = appError ?? ERRORS.INTERNAL;
   res.status(status).json({ error: { code, message } });
 }

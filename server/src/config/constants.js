@@ -8,7 +8,11 @@ export const ROUTES = {
 };
 
 export const TRUST_PROXY_HOPS = 1;
-export const JSON_BODY_LIMIT = '100kb';
+// A long CV is ~20 kB of JSON; this also bounds what one request can store.
+export const JSON_BODY_LIMIT = '50kb';
+
+// Fail fast when Atlas is unreachable instead of waiting the driver's default 30 s.
+export const DB_OPTIONS = { serverSelectionTimeoutMS: 5_000, maxPoolSize: 10 };
 
 export const AUTH_COOKIE_NAME = 'cvp_token';
 export const AUTH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -22,8 +26,15 @@ export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after 72 bytes
 export const MONGO_DUPLICATE_KEY_CODE = 11000;
 
+const HOUR_MS = 60 * 60 * 1000;
+// Login attempts per IP, against credential stuffing.
 export const AUTH_RATE_LIMIT = { windowMs: 15 * 60 * 1000, limit: 20 };
-export const AI_RATE_LIMIT = { windowMs: 60 * 60 * 1000, limit: 20 };
+// New accounts per IP: each account gets its own AI quota, so signups bound total AI cost.
+export const SIGNUP_RATE_LIMIT = { windowMs: HOUR_MS, limit: 10 };
+// AI calls per user; requests rejected with a 4xx are not counted.
+export const AI_RATE_LIMIT = { windowMs: HOUR_MS, limit: 20 };
+// AI calls per IP across all accounts, a backstop against many accounts on one machine.
+export const AI_IP_RATE_LIMIT = { windowMs: HOUR_MS, limit: 60 };
 
 const MAX_UPLOAD_MB = 2;
 export const UPLOAD = {
@@ -39,21 +50,21 @@ export const UPLOAD = {
 };
 
 export const MULTER_FILE_TOO_LARGE_CODE = 'LIMIT_FILE_SIZE';
-// Bounds PDF extraction work; real CVs are a few pages long.
+// Limits how many PDF pages are read (not how large one page can inflate; see extractText).
 export const MAX_PDF_PAGES = 20;
 // Less text than this usually means a scanned (image-only) CV that needs OCR.
 export const MIN_CV_TEXT_CHARS = 200;
 // Caps what is sent to the model, bounding cost and latency.
 export const MAX_CV_TEXT_CHARS = 15_000;
-export const MAX_JOB_TEXT_CHARS = 8_000;
-// Shorter job descriptions hold too little to analyse.
+// Job descriptions: shorter hold too little to analyse; longer are rejected, never cut silently.
 export const MIN_JOB_DESCRIPTION_CHARS = 50;
+export const MAX_JOB_DESCRIPTION_CHARS = 8_000;
 // Caps on model output: terms the score checks, and suggestions shown to the user.
 export const MAX_JOB_TERMS = 30;
 export const MAX_SUGGESTIONS = 8;
 
 // Bounds stored data per user (each version is capped by the JSON body limit).
-export const MAX_VERSIONS_PER_USER = 50;
+export const MAX_VERSIONS_PER_USER = 20;
 export const VERSION_TITLE_MAX_CHARS = 120;
 export const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 
@@ -62,7 +73,10 @@ export const ATS_WEIGHTS = { keywords: 50, skills: 30, sections: 20 };
 
 export const AI = {
   model: 'openai/gpt-oss-120b',
-  timeoutMs: 30_000,
+  timeoutMs: 30_000, // per attempt
+  // All attempts of one request share this budget, so it ends before the 60 s function limit.
+  totalBudgetMs: 45_000,
+  minRetryMs: 10_000, // no retry when less than this is left
   maxAttempts: 2, // the first call plus one retry, for invalid output only
   maxCompletionTokens: 8_192,
   reasoningEffort: 'low',
@@ -123,7 +137,7 @@ export const ERRORS = {
     code: 'VERSION_CHANGED',
     status: 409,
     message:
-      'This version changed while it was being analysed. Please analyse it again.',
+      'This version was changed somewhere else. Reload the page to see the latest version.',
   },
   PAYLOAD_TOO_LARGE: {
     code: 'PAYLOAD_TOO_LARGE',
@@ -172,5 +186,11 @@ export const ERRORS = {
     status: 503,
     message:
       'The AI service is unavailable right now. Please try again shortly.',
+  },
+  DB_UNAVAILABLE: {
+    code: 'DB_UNAVAILABLE',
+    status: 503,
+    message:
+      'The service is temporarily unavailable. Please try again shortly.',
   },
 };

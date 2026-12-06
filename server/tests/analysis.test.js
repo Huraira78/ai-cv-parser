@@ -12,7 +12,7 @@ import {
   vi,
 } from 'vitest';
 import app from '../src/app.js';
-import { MAX_SUGGESTIONS } from '../src/config/constants.js';
+import { AI_RATE_LIMIT, MAX_SUGGESTIONS } from '../src/config/constants.js';
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
 
@@ -84,6 +84,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   create.mockReset();
+  vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -151,6 +152,24 @@ describe('POST /api/analysis', () => {
     const prompt = create.mock.calls[0][0].messages[1].content;
     expect(prompt.match(/<\/job>/g)).toHaveLength(1);
     expect(prompt).toContain('<cv>');
+  });
+
+  it('limits AI calls per user, without counting rejected requests', async () => {
+    const userA = await signedInUser();
+    const userB = await signedInUser();
+    create.mockResolvedValue(reply(insights));
+    const analyse = (agent, body = { jobDescription, content }) =>
+      agent.post('/api/analysis').send(body);
+
+    await analyse(userA, { jobDescription: 'too short', content }).expect(400);
+    for (let i = 0; i < AI_RATE_LIMIT.limit; i += 1) {
+      await analyse(userA).expect(200);
+    }
+    const blocked = await analyse(userA);
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    await analyse(userB).expect(200);
   });
 
   it('returns a clear error when the AI output stays malformed', async () => {

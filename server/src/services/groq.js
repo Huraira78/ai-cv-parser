@@ -2,7 +2,7 @@ import Groq from 'groq-sdk';
 import { z } from 'zod';
 import { AI, ERRORS } from '../config/constants.js';
 import { env } from '../config/env.js';
-import { AppError } from '../middleware/errorHandler.js';
+import { AppError, describeCause } from '../middleware/errorHandler.js';
 
 // SDK retries are off so our single retry is the only one, keeping worst-case latency bounded.
 const client = new Groq({
@@ -40,10 +40,11 @@ function parseOutput(completion, schema) {
   }
 }
 
-async function callOnce(request, schema) {
+async function callOnce(request, schema, timeout) {
+  const started = Date.now();
   let completion;
   try {
-    completion = await client.chat.completions.create(request);
+    completion = await client.chat.completions.create(request, { timeout });
   } catch (err) {
     // Groq reports the error body as err.error; only a schema failure means bad model output.
     const invalidJson = err.error?.error?.code === AI.invalidJsonErrorCode;
@@ -52,13 +53,19 @@ async function callOnce(request, schema) {
       : ERRORS.AI_UNAVAILABLE;
     throw new AppError(error, undefined, { cause: err });
   }
+  // Latency and token usage for cost and slowness monitoring; never any content.
+  console.info('AI call', {
+    name: request.response_format.json_schema.name,
+    ms: Date.now() - started,
+    usage: completion.usage,
+  });
   return parseOutput(completion, schema);
 }
 
 /**
  * Asks the model for JSON matching a zod schema (sent as a strict JSON schema) and returns
- * the zod-validated result. Retries invalid output once; throws AI_INVALID_OUTPUT or
- * AI_UNAVAILABLE (not retried: a down or misconfigured service would only double the wait).
+ * the zod-validated result. Retries invalid output once within one time budget; throws
+ * AI_INVALID_OUTPUT or AI_UNAVAILABLE (not retried: a down service would only double the wait).
  */
 export async function generateStructured({ name, schema, system, user }) {
   const request = {
@@ -74,14 +81,20 @@ export async function generateStructured({ name, schema, system, user }) {
       json_schema: { name, schema: toJsonSchema(schema), strict: true },
     },
   };
+  const deadline = Date.now() + AI.totalBudgetMs;
   for (let attempt = 1; ; attempt += 1) {
+    const timeout = Math.min(AI.timeoutMs, deadline - Date.now());
     try {
-      return await callOnce(request, schema);
+      return await callOnce(request, schema, timeout);
     } catch (err) {
-      const retryable = err.code === ERRORS.AI_INVALID_OUTPUT.code;
-      if (!retryable || attempt >= AI.maxAttempts) throw err;
+      const retryable =
+        err.code === ERRORS.AI_INVALID_OUTPUT.code &&
+        attempt < AI.maxAttempts &&
+        deadline - Date.now() >= AI.minRetryMs;
+      if (!retryable) throw err;
       // The final failure is logged by errorHandler; earlier ones only here.
-      console.warn(`AI attempt ${attempt} failed, retrying:`, err);
+      const cause = describeCause(err.cause);
+      console.warn('AI attempt failed, retrying', { attempt, cause });
     }
   }
 }

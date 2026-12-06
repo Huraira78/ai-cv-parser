@@ -4,7 +4,11 @@ import * as versions from '../controllers/cvVersion.js';
 import { aiLimiter } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
-import { versionParamsSchema, versionSchema } from '../schemas/cvVersion.js';
+import {
+  versionParamsSchema,
+  versionSchema,
+  versionUpdateSchema,
+} from '../schemas/cvVersion.js';
 
 const withId = validate(versionParamsSchema, 'params');
 
@@ -17,7 +21,7 @@ versionRouter.get('/:id', withId, withDb, versions.get);
 versionRouter.put(
   '/:id',
   withId,
-  validate(versionSchema),
+  validate(versionUpdateSchema),
   withDb,
   versions.update,
 );

@@ -6,9 +6,20 @@ import {
 } from '../config/constants.js';
 import { AppError } from '../middleware/errorHandler.js';
 
+// simplification: both parsers run in the request process with no memory cap or timeout, so a
+// crafted file (a DOCX "zip bomb", a PDF page whose content inflates hugely) could exhaust the
+// instance; the page cap only limits page count. Upgrade: parse in a worker_threads Worker
+// with resourceLimits and a timeout.
+
 // The parsers are imported on first use so they stay off every other route's cold start.
 async function readPdf(buffer) {
-  const { PDFParse } = await import('pdf-parse');
+  const [{ PDFParse }, { getData }] = await Promise.all([
+    import('pdf-parse'),
+    import('pdf-parse/worker'),
+  ]);
+  // pdf.js loads its worker from a runtime path that Vercel's file tracing cannot follow;
+  // the bundled data-URL worker is always present.
+  PDFParse.setWorker(getData());
   const parser = new PDFParse({ data: buffer });
   try {
     // An empty joiner drops pdf-parse's default "-- 1 of 2 --" page markers.
@@ -22,8 +33,6 @@ async function readPdf(buffer) {
   }
 }
 
-// simplification: mammoth inflates the whole DOCX zip in memory, so a crafted 2 MB "zip bomb"
-// could exhaust memory; upgrade by checking the uncompressed size first or parsing in a worker.
 async function readDocx(buffer) {
   const { default: mammoth } = await import('mammoth');
   const { value } = await mammoth.extractRawText({ buffer });

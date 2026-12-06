@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { deleteProfile, getProfile, saveProfile } from '../../api/profile.js';
 import ProfileForm from '../../components/ProfileForm.jsx';
 import RequestState from '../../components/RequestState.jsx';
@@ -14,21 +15,17 @@ export default function Profile() {
     error: loadError,
   } = useLoad(getProfile);
   const [pending, setPending] = useState(''); // '' | 'save' | 'delete'
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   // Bumped after each save or delete so the form shows exactly what the server stored.
   const [formKey, setFormKey] = useState(0);
 
   async function run(kind, action, successMessage) {
     setPending(kind);
-    setError('');
-    setMessage('');
     try {
       setProfile(await action());
       setFormKey((key) => key + 1);
-      setMessage(successMessage);
+      toast.success(successMessage);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setPending('');
     }
@@ -61,10 +58,6 @@ export default function Profile() {
         submitLabel={pending === 'save' ? 'Saving…' : 'Save profile'}
         submitting={Boolean(pending)}
       />
-      <div className={styles.feedback}>
-        <RequestState error={error} />
-        {message && <p role="status">{message}</p>}
-      </div>
       {profile && (
         <button
           type="button"

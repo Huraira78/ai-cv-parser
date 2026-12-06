@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import RequestState from '../../components/RequestState.jsx';
+import { toast } from 'sonner';
 import { useAuth } from '../../components/useAuth.js';
 import { pageTitle } from '../../constants/labels.js';
 import { PASSWORD_MIN_LENGTH } from '../../constants/limits.js';
@@ -12,6 +12,7 @@ const MODES = {
     title: 'Log in',
     submit: 'Log in',
     pending: 'Logging in…',
+    success: 'Welcome back!',
     passwordAutoComplete: 'current-password',
     switchText: 'New here?',
     switchLink: { to: ROUTES.signup, label: 'Create an account' },
@@ -20,6 +21,7 @@ const MODES = {
     title: 'Create your account',
     submit: 'Create account',
     pending: 'Creating account…',
+    success: 'Your account is ready.',
     passwordAutoComplete: 'new-password',
     switchText: 'Already have an account?',
     switchLink: { to: ROUTES.login, label: 'Log in' },
@@ -31,7 +33,6 @@ export default function Auth({ mode }) {
   const config = MODES[mode];
   const auth = useAuth();
   const location = useLocation();
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (auth.user) {
@@ -41,15 +42,15 @@ export default function Auth({ mode }) {
   async function handleSubmit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setError('');
     setSubmitting(true);
     try {
       await auth[mode]({
         email: form.get('email'),
         password: form.get('password'),
       });
+      toast.success(config.success);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
       setSubmitting(false);
     }
   }
@@ -81,7 +82,6 @@ export default function Auth({ mode }) {
             At least {PASSWORD_MIN_LENGTH} characters.
           </p>
         )}
-        <RequestState error={error} />
         <button type="submit" className="button" disabled={submitting}>
           {submitting ? config.pending : config.submit}
         </button>

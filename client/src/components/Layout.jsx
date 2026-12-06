@@ -1,5 +1,6 @@
 import { Suspense, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { toast } from 'sonner';
 import { ROUTES } from '../constants/routes.js';
 import styles from './Layout.module.css';
 import Logo from './Logo.jsx';
@@ -16,16 +17,15 @@ const NAV_LINKS = [
 /** Shell for every app page: header, navigation and a noindex robots tag. */
 export default function Layout() {
   const { user, logout } = useAuth();
-  const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
-    setLogoutError('');
     setLoggingOut(true);
     try {
       await logout();
+      toast.success('You are logged out.');
     } catch (err) {
-      setLogoutError(err.message);
+      toast.error(err.message);
     } finally {
       setLoggingOut(false);
     }
@@ -65,7 +65,6 @@ export default function Layout() {
         </div>
       </header>
       <main className={styles.main}>
-        <RequestState error={logoutError} />
         <Suspense fallback={<RequestState loading />}>
           <Outlet />
         </Suspense>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, generatePath, useNavigate } from 'react-router';
+import { toast } from 'sonner';
 import { getProfile } from '../../api/profile.js';
 import { createVersion, listVersions } from '../../api/versions.js';
 import RequestState from '../../components/RequestState.jsx';
@@ -20,17 +21,16 @@ function NewVersionForm({ profile }) {
     jobDescription: '',
   });
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState('');
 
   async function handleSubmit(event) {
     event.preventDefault();
     setCreating(true);
-    setError('');
     try {
       const version = await createVersion({ ...details, content: profile });
+      toast.success('Version created.');
       navigate(versionPath(version.id));
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
       setCreating(false);
     }
   }
@@ -45,7 +45,6 @@ function NewVersionForm({ profile }) {
           {creating ? 'Creating…' : 'Create version'}
         </button>
       </div>
-      <RequestState error={error} />
     </form>
   );
 }

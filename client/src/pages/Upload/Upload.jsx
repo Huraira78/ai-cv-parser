@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { toast } from 'sonner';
 import { uploadCv } from '../../api/cv.js';
 import { saveProfile } from '../../api/profile.js';
 import ProfileForm from '../../components/ProfileForm.jsx';
-import RequestState from '../../components/RequestState.jsx';
 import { pageTitle } from '../../constants/labels.js';
 import {
   ACCEPTED_CV_EXTENSIONS,
@@ -30,18 +30,20 @@ function UploadForm({ onParsed }) {
   const inputId = useId();
   const [file, setFile] = useState(null);
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState('');
 
   async function handleSubmit(event) {
     event.preventDefault();
     const problem = fileProblem(file);
-    setError(problem);
-    if (problem) return;
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     setReading(true);
     try {
       onParsed(await uploadCv(file));
+      toast.success('Your CV was read. Check the details below.');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
       setReading(false);
     }
   }
@@ -72,7 +74,6 @@ function UploadForm({ onParsed }) {
           Extracting your details. This can take up to a minute.
         </p>
       )}
-      <RequestState error={error} />
     </form>
   );
 }
@@ -81,19 +82,18 @@ function Review({ draft, onRestart }) {
   const navigate = useNavigate();
   const headingRef = useRef(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
 
   // Move focus to the new step so keyboard and screen-reader users land on it.
   useEffect(() => headingRef.current?.focus(), []);
 
   async function handleSave(profile) {
     setSaving(true);
-    setError('');
     try {
       await saveProfile(profile);
+      toast.success('Profile saved.');
       navigate(ROUTES.profile);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
       setSaving(false);
     }
   }
@@ -122,7 +122,6 @@ function Review({ draft, onRestart }) {
         submitLabel={saving ? 'Saving…' : 'Save to my profile'}
         submitting={saving}
       />
-      <RequestState error={error} />
       <button
         type="button"
         className="button button-secondary"

@@ -2,10 +2,6 @@
   color: var(--color-muted);
 }
 
-.feedback {
-  margin: var(--space-3) 0;
-}
-
 .analysis {
   margin: var(--space-4) 0;
 }

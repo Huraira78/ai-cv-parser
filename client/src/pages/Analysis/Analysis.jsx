@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
+import { toast } from 'sonner';
 import { analyzeCv } from '../../api/analysis.js';
 import { getProfile } from '../../api/profile.js';
 import AnalysisResult from '../../components/AnalysisResult.jsx';
@@ -18,22 +19,21 @@ function AnalysisForm({ content }) {
   const [jobDescription, setJobDescription] = useState('');
   const [analysis, setAnalysis] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [error, setError] = useState('');
 
   async function handleSubmit(event) {
     event.preventDefault();
     if (jobDescription.trim().length < MIN_JOB_DESCRIPTION_CHARS) {
-      setError(
+      toast.error(
         `Paste the full job description (at least ${MIN_JOB_DESCRIPTION_CHARS} characters).`,
       );
       return;
     }
-    setError('');
     setAnalyzing(true);
     try {
       setAnalysis(await analyzeCv(content, jobDescription));
+      toast.success('Your analysis is ready.');
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setAnalyzing(false);
     }
@@ -68,7 +68,6 @@ function AnalysisForm({ content }) {
             Comparing your profile with the job. This can take up to a minute.
           </p>
         )}
-        <RequestState error={error} />
       </form>
       {analysis && <AnalysisResult analysis={analysis} />}
     </>

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { toast } from 'sonner';
 import {
   analyzeVersion,
   deleteVersion,
@@ -50,20 +51,16 @@ function Editor({ version, setVersion }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(() => pickDetails(version));
   const [pending, setPending] = useState(''); // '' | 'save' | 'analyse' | 'delete'
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   // Bumped after a save so the form shows exactly what the server stored.
   const [formKey, setFormKey] = useState(0);
 
   async function run(kind, action, successMessage) {
     setPending(kind);
-    setError('');
-    setMessage('');
     try {
       await action();
-      setMessage(successMessage);
+      toast.success(successMessage);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setPending('');
     }
@@ -103,7 +100,7 @@ function Editor({ version, setVersion }) {
         await deleteVersion(version.id);
         navigate(ROUTES.versions);
       },
-      '',
+      'Version deleted.',
     );
   }
 
@@ -118,10 +115,6 @@ function Editor({ version, setVersion }) {
       >
         <VersionDetails details={details} onChange={setDetails} />
       </ProfileForm>
-      <div className={styles.feedback}>
-        <RequestState error={error} />
-        {message && <p role="status">{message}</p>}
-      </div>
       <AnalysisPanel
         version={version}
         analysing={pending === 'analyse'}

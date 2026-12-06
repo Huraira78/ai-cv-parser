@@ -1,0 +1,6 @@
+# CLI deploys upload the local folder; never send secrets or files the function does not need.
+.env
+.env.*
+tests
+coverage
+vitest.config.js

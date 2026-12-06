@@ -60,16 +60,20 @@ npm test         # server tests only
 | POST   | `/api/cv/upload`             | yes  | multipart field `file` (PDF/DOCX ≤ 2 MB) → 200 `{ profile, truncated }`, unsaved   |
 | POST   | `/api/analysis`              | yes  | `{ content, jobDescription }` → 200 `{ analysis }`, nothing stored                 |
 | GET    | `/api/versions`              | yes  | 200 `{ versions }`: `{ id, title, targetRole, atsScore, updatedAt }`, newest first |
-| POST   | `/api/versions`              | yes  | `{ title, targetRole, jobDescription, content }` → 201 `{ version }`; 409 at 50    |
+| POST   | `/api/versions`              | yes  | `{ title, targetRole, jobDescription, content }` → 201 `{ version }`; 409 at 20    |
 | GET    | `/api/versions/:id`          | yes  | 200 `{ version }`; 404 if missing or another user's                                |
-| PUT    | `/api/versions/:id`          | yes  | same body as POST → 200 `{ version }`, saved analysis cleared                      |
+| PUT    | `/api/versions/:id`          | yes  | POST body + loaded `updatedAt` → 200 `{ version }`; 409 if changed since           |
 | DELETE | `/api/versions/:id`          | yes  | 204                                                                                |
 | POST   | `/api/versions/:id/analysis` | yes  | analyses the saved version → 200 `{ version }`; 409 if edited meanwhile            |
 
 `analysis` is `{ atsScore, breakdown, missingKeywords, suggestions }`. The ATS readiness score
 (a heuristic, not a hiring prediction) is computed in code from the skills and keywords the model
 extracts from the job: keyword alignment 50, relevant skills 30, sections and formatting 20.
-Upload and analysis share a per-user AI limit of 20 requests per hour.
+Limits: AI routes (upload and both analyses) allow 20 requests per user and 60 per IP per hour;
+requests rejected with a 4xx do not count against the per-user limit. Signups allow 10 per IP per
+hour, logins 20 per IP per 15 minutes. Job descriptions are capped at 8,000 characters and request
+bodies at 50 kB. When MongoDB is unreachable the API answers 503 `DB_UNAVAILABLE` within about
+5 seconds; on Vercel, Atlas Network Access must allow Vercel (0.0.0.0/0 or the Vercel integration).
 
 Upload errors: 400 `NO_FILE`, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE`,
 422 `UNREADABLE_FILE` / `TEXT_TOO_SHORT` (scanned file, needs OCR), 502 `AI_INVALID_OUTPUT`,

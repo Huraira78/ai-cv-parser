@@ -1,0 +1,9 @@
+# CLI deploys upload the whole repository (both projects use a Root Directory) and do not skip
+# git-ignored files; patterns without a slash match in every folder. Never send secrets.
+.env
+.env.*
+.claude
+tests
+coverage
+dist
+vitest.config.js

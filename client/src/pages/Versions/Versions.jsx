@@ -3,6 +3,7 @@ import { Link, generatePath, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { getProfile } from '../../api/profile.js';
 import { createVersion, listVersions } from '../../api/versions.js';
+import Icon from '../../components/Icon.jsx';
 import RequestState from '../../components/RequestState.jsx';
 import VersionDetails from '../../components/VersionDetails.jsx';
 import { useLoad } from '../../components/useLoad.js';
@@ -51,21 +52,36 @@ function NewVersionForm({ profile }) {
 
 function VersionList({ versions }) {
   if (versions.length === 0) {
-    return <p>No versions yet. Create one for the next job you apply to.</p>;
+    return (
+      <div className={`card ${styles.empty}`}>
+        <span className={styles.emptyIcon}>
+          <Icon name="layers" />
+        </span>
+        <p>No versions yet. Create one for the next job you apply to.</p>
+      </div>
+    );
   }
   return (
     <ul className={styles.list}>
       {versions.map((version) => (
-        <li key={version.id}>
+        <li key={version.id} className={`card ${styles.item}`}>
           <Link to={versionPath(version.id)} className={styles.title}>
             {version.title}
           </Link>
-          {version.targetRole && <span>{version.targetRole}</span>}
+          {version.targetRole && (
+            <span className={styles.role}>{version.targetRole}</span>
+          )}
+          <span className={styles.score}>
+            {version.atsScore === null ? (
+              'Not analysed'
+            ) : (
+              <>
+                <strong>{version.atsScore}</strong> / {ATS_MAX_SCORE}{' '}
+                <small>{ATS_LABEL}</small>
+              </>
+            )}
+          </span>
           <span className={styles.meta}>
-            {version.atsScore === null
-              ? 'Not analysed'
-              : `${ATS_LABEL}: ${version.atsScore} / ${ATS_MAX_SCORE}`}
-            {' · '}
             Updated {new Date(version.updatedAt).toLocaleDateString()}
           </span>
         </li>
@@ -79,7 +95,7 @@ function NewVersionSection({ profile }) {
   if (profile.error) return <RequestState error={profile.error} />;
   if (profile.data) return <NewVersionForm profile={profile.data} />;
   return (
-    <p>
+    <p className={`card ${styles.needProfile}`}>
       New versions start from your profile.{' '}
       <Link to={ROUTES.upload}>Upload a CV</Link> or{' '}
       <Link to={ROUTES.profile}>fill in your profile</Link> first.
@@ -100,7 +116,7 @@ export default function Versions() {
     <section aria-labelledby="versions-heading">
       <title>{pageTitle('CV versions')}</title>
       <h1 id="versions-heading">CV versions</h1>
-      <p className={styles.hint}>
+      <p className={styles.intro}>
         Keep a separate CV tailored to each job, with its own analysis.
       </p>
       <VersionList versions={versions.data} />

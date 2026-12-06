@@ -123,7 +123,7 @@ function Editor({ version, setVersion }) {
       />
       <button
         type="button"
-        className="button button-secondary"
+        className="button button-danger"
         onClick={handleDelete}
         disabled={Boolean(pending)}
       >
@@ -140,9 +140,9 @@ function VersionPage({ id }) {
   return (
     <section aria-labelledby="version-heading">
       <title>{pageTitle(version?.title ?? 'CV version')}</title>
-      <p>
-        <Link to={ROUTES.versions}>← All versions</Link>
-      </p>
+      <Link to={ROUTES.versions} className={styles.back}>
+        ← All versions
+      </Link>
       <h1 id="version-heading">{version?.title ?? 'CV version'}</h1>
       {loading || error ? (
         <RequestState loading={loading} error={error} />

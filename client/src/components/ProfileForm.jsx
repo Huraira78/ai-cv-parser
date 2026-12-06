@@ -168,7 +168,7 @@ function EntrySection({ idPrefix, section, entries, onChange }) {
   const remove = (id) => onChange((list) => list.filter((e) => e.id !== id));
 
   return (
-    <fieldset className={styles.section}>
+    <fieldset className={`card ${styles.section}`}>
       <legend>{section.title}</legend>
       {entries.map((entry, index) => (
         <div key={entry.id} className={styles.entry}>
@@ -182,7 +182,7 @@ function EntrySection({ idPrefix, section, entries, onChange }) {
           </div>
           <button
             type="button"
-            className="button button-secondary"
+            className="button button-danger"
             aria-label={`Remove ${section.noun} ${index + 1}`}
             onClick={() => remove(entry.id)}
           >
@@ -190,8 +190,12 @@ function EntrySection({ idPrefix, section, entries, onChange }) {
           </button>
         </div>
       ))}
-      <button type="button" className="button button-secondary" onClick={add}>
-        Add {section.noun}
+      <button
+        type="button"
+        className={`button button-secondary ${styles.add}`}
+        onClick={add}
+      >
+        + Add {section.noun}
       </button>
     </fieldset>
   );
@@ -221,7 +225,7 @@ export default function ProfileForm({
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
       {children}
-      <fieldset className={styles.section}>
+      <fieldset className={`card ${styles.section}`}>
         <legend>About you</legend>
         <FieldGroup
           idPrefix={idPrefix}
@@ -230,7 +234,7 @@ export default function ProfileForm({
           onChange={(key, value) => setPart(key, () => value)}
         />
       </fieldset>
-      <fieldset className={styles.section}>
+      <fieldset className={`card ${styles.section}`}>
         <legend>Contact</legend>
         <div className={styles.grid}>
           <FieldGroup
@@ -252,10 +256,12 @@ export default function ProfileForm({
           onChange={(update) => setPart(section.key, update)}
         />
       ))}
-      <p className={styles.hint}>Fields marked * are required.</p>
-      <button type="submit" className="button" disabled={submitting}>
-        {submitLabel}
-      </button>
+      <div className={styles.actions}>
+        <button type="submit" className="button" disabled={submitting}>
+          {submitLabel}
+        </button>
+        <p className={styles.hint}>Fields marked * are required.</p>
+      </div>
     </form>
   );
 }

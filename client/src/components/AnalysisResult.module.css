@@ -1,56 +1,111 @@
 .result {
   margin-top: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+}
+
+.result h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1.05rem;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.summary h2 {
+  margin: 0;
+  font-size: 1.15rem;
 }
 
 .score {
-  margin: var(--space-2) 0;
-  font-size: 1.25rem;
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 1.1rem;
 }
 
 .score strong {
-  font-size: 2.5rem;
-}
-
-.meter {
-  width: 100%;
-  height: 1rem;
+  color: var(--color-text);
+  font-size: 2rem;
 }
 
 .breakdown {
   display: grid;
-  gap: var(--space-2);
-  margin: var(--space-3) 0;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
 }
 
+/* Each row draws its progress bar under the text from --fill. */
 .breakdown div {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
+  padding-bottom: 1rem;
+  background:
+    linear-gradient(
+        90deg,
+        var(--color-primary),
+        var(--color-violet) var(--fill),
+        transparent var(--fill)
+      )
+      bottom / 100% 0.5rem no-repeat,
+    linear-gradient(var(--color-surface-soft), var(--color-surface-soft))
+      bottom / 100% 0.5rem no-repeat;
 }
 
 .breakdown dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .tags li {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  padding: 0.2rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+  font-size: 0.875rem;
 }
 
-.suggestions li + li {
-  margin-top: var(--space-2);
+.suggestions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: suggestion;
+}
+
+.suggestions li {
+  position: relative;
+  padding: var(--space-3) var(--space-3) var(--space-3) 3.25rem;
+  border-radius: var(--radius);
+  background: #fafaff;
+  counter-increment: suggestion;
+}
+
+.suggestions li::before {
+  content: counter(suggestion);
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+  font-size: 0.8rem;
 }

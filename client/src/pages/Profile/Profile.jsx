@@ -59,14 +59,22 @@ export default function Profile() {
         submitting={Boolean(pending)}
       />
       {profile && (
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={handleDelete}
-          disabled={Boolean(pending)}
-        >
-          {pending === 'delete' ? 'Deleting…' : 'Delete profile'}
-        </button>
+        <div className={`card ${styles.danger}`}>
+          <div>
+            <h2>Delete profile</h2>
+            <p className={styles.intro}>
+              Removes your saved profile. This cannot be undone.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="button button-danger"
+            onClick={handleDelete}
+            disabled={Boolean(pending)}
+          >
+            {pending === 'delete' ? 'Deleting…' : 'Delete profile'}
+          </button>
+        </div>
       )}
     </section>
   );

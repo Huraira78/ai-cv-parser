@@ -1,34 +1,109 @@
+.intro {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+}
+
 .hint,
 .meta {
   color: var(--color-muted);
+  font-size: 0.9rem;
 }
 
 .list {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.list li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  align-items: baseline;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+.item {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.item:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-3px);
 }
 
 .title {
-  font-weight: 600;
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+/* The title link covers the whole card, so the card is one click target. */
+.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.role {
+  color: var(--color-muted);
+}
+
+.score {
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+}
+
+.score strong {
+  background: var(--gradient-primary);
+  background-clip: text;
+  color: transparent;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.score small {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--color-surface-soft);
+  color: var(--color-primary);
+}
+
+.emptyIcon svg {
+  width: 1.5rem;
 }
 
 .newForm {
   display: grid;
   gap: var(--space-3);
-  max-width: 40rem;
-  margin-top: var(--space-5);
+  margin: var(--space-5) 0 0;
+}
+
+.needProfile {
+  margin: var(--space-5) 0 0;
 }
 
 .newForm h2,

@@ -3,27 +3,38 @@ import { ATS_LABEL, BREAKDOWN_LABELS } from '../constants/labels.js';
 import { ATS_MAX_SCORE } from '../constants/limits.js';
 import styles from './AnalysisResult.module.css';
 
+const percent = (value, max) => (max ? Math.round((value / max) * 100) : 0);
+
 /** Shows an analysis: the ATS readiness score and breakdown, missing keywords and suggestions. */
 export default function AnalysisResult({ analysis }) {
   const headingId = useId();
   const { atsScore, breakdown, missingKeywords, suggestions } = analysis;
 
   return (
-    <section aria-labelledby={headingId} className={styles.result}>
-      <h2 id={headingId}>{ATS_LABEL}</h2>
-      <p className={styles.score}>
-        <strong>{atsScore}</strong> / {ATS_MAX_SCORE}
-      </p>
-      <meter
-        className={styles.meter}
-        min={0}
-        max={ATS_MAX_SCORE}
-        value={atsScore}
-        aria-labelledby={headingId}
-      />
+    <section aria-labelledby={headingId} className={`card ${styles.result}`}>
+      <div className={styles.summary}>
+        <div
+          className="score-ring"
+          style={{ '--score': percent(atsScore, ATS_MAX_SCORE) }}
+          aria-hidden="true"
+        >
+          {atsScore}
+        </div>
+        <div>
+          <h2 id={headingId}>{ATS_LABEL}</h2>
+          <p className={styles.score}>
+            <strong>{atsScore}</strong> / {ATS_MAX_SCORE}
+          </p>
+        </div>
+      </div>
       <dl className={styles.breakdown}>
         {Object.entries(BREAKDOWN_LABELS).map(([part, label]) => (
-          <div key={part}>
+          <div
+            key={part}
+            style={{
+              '--fill': `${percent(breakdown[part].score, breakdown[part].max)}%`,
+            }}
+          >
             <dt>{label}</dt>
             <dd>
               {breakdown[part].score} / {breakdown[part].max}

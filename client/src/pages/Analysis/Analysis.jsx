@@ -41,7 +41,7 @@ function AnalysisForm({ content }) {
 
   return (
     <>
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate className="card">
         <label htmlFor={inputId} className={styles.label}>
           Job description
         </label>
@@ -87,14 +87,14 @@ export default function Analysis() {
       <h1 id="analysis-heading">Analyse your CV for a job</h1>
       {profile ? (
         <>
-          <p className={styles.hint}>
+          <p className={styles.intro}>
             We check your saved profile against the job and suggest
             improvements. Nothing is changed or saved.
           </p>
           <AnalysisForm content={profile} />
         </>
       ) : (
-        <p>
+        <p className={`card ${styles.empty}`}>
           The analysis uses your saved profile.{' '}
           <Link to={ROUTES.upload}>Upload a CV</Link> or{' '}
           <Link to={ROUTES.profile}>fill in your profile</Link> first.

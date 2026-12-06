@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { uploadCv } from '../../api/cv.js';
 import { saveProfile } from '../../api/profile.js';
+import Icon from '../../components/Icon.jsx';
 import ProfileForm from '../../components/ProfileForm.jsx';
 import { pageTitle } from '../../constants/labels.js';
 import {
@@ -49,21 +50,28 @@ function UploadForm({ onParsed }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <label htmlFor={inputId} className={styles.label}>
-        CV file
-      </label>
-      <p id={`${inputId}-hint`} className={styles.hint}>
-        PDF or DOCX, up to {MAX_UPLOAD_MB} MB. The file itself is never stored.
-      </p>
-      <input
-        id={inputId}
-        type="file"
-        accept={ACCEPTED_CV_EXTENSIONS.join(',')}
-        aria-describedby={`${inputId}-hint`}
-        onChange={(event) => setFile(event.target.files[0] ?? null)}
-        disabled={reading}
-      />
+    <form onSubmit={handleSubmit} noValidate className="card">
+      <div className={styles.dropzone}>
+        <span className={styles.icon}>
+          <Icon name="upload" />
+        </span>
+        <label htmlFor={inputId} className={styles.label}>
+          Choose your CV file
+        </label>
+        <p id={`${inputId}-hint`} className={styles.hint}>
+          PDF or DOCX, up to {MAX_UPLOAD_MB} MB. The file itself is never
+          stored.
+        </p>
+        <input
+          id={inputId}
+          type="file"
+          className={styles.file}
+          accept={ACCEPTED_CV_EXTENSIONS.join(',')}
+          aria-describedby={`${inputId}-hint`}
+          onChange={(event) => setFile(event.target.files[0] ?? null)}
+          disabled={reading}
+        />
+      </div>
       <div className={styles.actions}>
         <button type="submit" className="button" disabled={reading}>
           {reading ? 'Reading your CV…' : 'Read my CV'}
@@ -124,7 +132,7 @@ function Review({ draft, onRestart }) {
       />
       <button
         type="button"
-        className="button button-secondary"
+        className={`button button-secondary ${styles.restart}`}
         onClick={onRestart}
         disabled={saving}
       >

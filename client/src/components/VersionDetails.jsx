@@ -19,7 +19,7 @@ export default function VersionDetails({ details, onChange }) {
   const idPrefix = useId();
 
   return (
-    <fieldset className={styles.details}>
+    <fieldset className={`card ${styles.details}`}>
       <legend>This version</legend>
       {FIELDS.map(({ key, label, required, long }) => {
         const Input = long ? 'textarea' : 'input';

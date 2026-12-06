@@ -1,7 +1,19 @@
+.back {
+  display: inline-block;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .hint {
+  margin: var(--space-2) 0 0;
   color: var(--color-muted);
+  font-size: 0.9rem;
 }
 
 .analysis {
-  margin: var(--space-4) 0;
+  margin: var(--space-5) 0;
+  padding: var(--space-4);
+  border: 1px solid #c7d2fe;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
 }

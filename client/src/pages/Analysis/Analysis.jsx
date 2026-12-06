@@ -6,7 +6,10 @@ import AnalysisResult from '../../components/AnalysisResult.jsx';
 import RequestState from '../../components/RequestState.jsx';
 import { useLoad } from '../../components/useLoad.js';
 import { pageTitle } from '../../constants/labels.js';
-import { MIN_JOB_DESCRIPTION_CHARS } from '../../constants/limits.js';
+import {
+  MAX_JOB_DESCRIPTION_CHARS,
+  MIN_JOB_DESCRIPTION_CHARS,
+} from '../../constants/limits.js';
 import { ROUTES } from '../../constants/routes.js';
 import styles from './Analysis.module.css';
 
@@ -51,6 +54,7 @@ function AnalysisForm({ content }) {
           rows={12}
           value={jobDescription}
           onChange={(event) => setJobDescription(event.target.value)}
+          maxLength={MAX_JOB_DESCRIPTION_CHARS}
           aria-describedby={`${inputId}-hint`}
           disabled={analyzing}
         />
@@ -61,8 +65,7 @@ function AnalysisForm({ content }) {
         </div>
         {analyzing && (
           <p role="status" className={styles.hint}>
-            Comparing your profile with the job. This can take up to half a
-            minute.
+            Comparing your profile with the job. This can take up to a minute.
           </p>
         )}
         <RequestState error={error} />

@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   analyzeVersion,
@@ -9,42 +9,18 @@ import {
 import AnalysisResult from '../../components/AnalysisResult.jsx';
 import ProfileForm from '../../components/ProfileForm.jsx';
 import RequestState from '../../components/RequestState.jsx';
+import VersionDetails from '../../components/VersionDetails.jsx';
 import { useLoad } from '../../components/useLoad.js';
 import { pageTitle } from '../../constants/labels.js';
-import {
-  MIN_JOB_DESCRIPTION_CHARS,
-  VERSION_TITLE_MAX_CHARS,
-} from '../../constants/limits.js';
+import { MIN_JOB_DESCRIPTION_CHARS } from '../../constants/limits.js';
 import { ROUTES } from '../../constants/routes.js';
 import styles from './VersionEditor.module.css';
 
-const toDetails = (version) => ({
-  title: version.title,
-  targetRole: version.targetRole ?? '',
-  jobDescription: version.jobDescription ?? '',
+const pickDetails = ({ title, targetRole, jobDescription }) => ({
+  title,
+  targetRole,
+  jobDescription,
 });
-
-// Rendered inside ProfileForm, so one submit saves these fields and the CV content together.
-function VersionDetails({ details, onChange }) {
-  const idPrefix = useId();
-  const field = (key) => ({
-    id: `${idPrefix}-${key}`,
-    value: details[key],
-    onChange: (event) => onChange({ ...details, [key]: event.target.value }),
-  });
-
-  return (
-    <fieldset className={styles.details}>
-      <legend>This version</legend>
-      <label htmlFor={`${idPrefix}-title`}>Title *</label>
-      <input {...field('title')} maxLength={VERSION_TITLE_MAX_CHARS} required />
-      <label htmlFor={`${idPrefix}-targetRole`}>Target role</label>
-      <input {...field('targetRole')} maxLength={VERSION_TITLE_MAX_CHARS} />
-      <label htmlFor={`${idPrefix}-jobDescription`}>Job description</label>
-      <textarea {...field('jobDescription')} rows={8} />
-    </fieldset>
-  );
-}
 
 function AnalysisPanel({ version, analysing, disabled, onAnalyse }) {
   const ready =
@@ -72,7 +48,7 @@ function AnalysisPanel({ version, analysing, disabled, onAnalyse }) {
 
 function Editor({ version, setVersion }) {
   const navigate = useNavigate();
-  const [details, setDetails] = useState(() => toDetails(version));
+  const [details, setDetails] = useState(() => pickDetails(version));
   const [pending, setPending] = useState(''); // '' | 'save' | 'analyse' | 'delete'
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -97,14 +73,14 @@ function Editor({ version, setVersion }) {
     run(
       'save',
       async () => {
+        // updatedAt lets the server refuse a save that would overwrite a newer edit.
         const saved = await updateVersion(version.id, {
-          title: details.title,
-          targetRole: details.targetRole.trim() || null,
-          jobDescription: details.jobDescription.trim() || null,
+          ...details,
           content,
+          updatedAt: version.updatedAt,
         });
         setVersion(saved);
-        setDetails(toDetails(saved));
+        setDetails(pickDetails(saved));
         setFormKey((key) => key + 1);
       },
       'Version saved.',
@@ -117,19 +93,18 @@ function Editor({ version, setVersion }) {
       'Analysis updated.',
     );
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!window.confirm('Delete this CV version? This cannot be undone.')) {
       return;
     }
-    setPending('delete');
-    setError('');
-    try {
-      await deleteVersion(version.id);
-      navigate(ROUTES.versions);
-    } catch (err) {
-      setError(err.message);
-      setPending('');
-    }
+    run(
+      'delete',
+      async () => {
+        await deleteVersion(version.id);
+        navigate(ROUTES.versions);
+      },
+      '',
+    );
   }
 
   return (

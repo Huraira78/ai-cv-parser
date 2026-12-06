@@ -26,16 +26,12 @@
 
 .newForm {
   display: grid;
-  gap: var(--space-2);
-  max-width: 32rem;
+  gap: var(--space-3);
+  max-width: 40rem;
   margin-top: var(--space-5);
 }
 
 .newForm h2,
 .newForm p {
   margin: 0;
-}
-
-.actions {
-  margin-top: var(--space-2);
 }

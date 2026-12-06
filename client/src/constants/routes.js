@@ -27,5 +27,3 @@ export const ROUTES = {
   versions: '/versions',
   version: '/versions/:id',
 };
-
-export const versionRoute = (id) => `/versions/${encodeURIComponent(id)}`;

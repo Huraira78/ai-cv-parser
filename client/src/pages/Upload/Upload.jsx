@@ -69,7 +69,7 @@ function UploadForm({ onParsed }) {
       </div>
       {reading && (
         <p role="status" className={styles.hint}>
-          Extracting your details. This can take up to half a minute.
+          Extracting your details. This can take up to a minute.
         </p>
       )}
       <RequestState error={error} />

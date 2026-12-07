@@ -76,6 +76,7 @@ Two Vercel projects deploy from this repository:
 | DELETE | `/api/profile`               | yes  | 204                                                                                |
 | POST   | `/api/cv/upload`             | yes  | multipart field `file` (PDF/DOCX ≤ 2 MB) → 200 `{ profile, truncated }`, unsaved   |
 | POST   | `/api/analysis`              | yes  | `{ content, jobDescription }` → 200 `{ analysis }`, nothing stored                 |
+| POST   | `/api/analysis/apply`        | yes  | `{ content, jobDescription, suggestions }` → 200 `{ content }`, nothing stored     |
 | GET    | `/api/versions`              | yes  | 200 `{ versions }`: `{ id, title, targetRole, atsScore, updatedAt }`, newest first |
 | POST   | `/api/versions`              | yes  | `{ title, targetRole, jobDescription, content }` → 201 `{ version }`; 409 at 20    |
 | GET    | `/api/versions/:id`          | yes  | 200 `{ version }`; 404 if missing or another user's                                |
@@ -86,7 +87,13 @@ Two Vercel projects deploy from this repository:
 `analysis` is `{ atsScore, breakdown, missingKeywords, suggestions }`. The ATS readiness score
 (a heuristic, not a hiring prediction) is computed in code from the skills and keywords the model
 extracts from the job: keyword alignment 50, relevant skills 30, sections and formatting 20.
-Limits: AI routes (upload and both analyses) allow 20 requests per user and 60 per IP per hour;
+`apply` rewrites the CV with the suggestions the user ticked (at most 8, each up to 500
+characters). The model may only rephrase, reorder and highlight: a rewrite that drops or adds
+entries or numbers is rejected and retried once, and names, contact details, employers, titles,
+dates, degrees and links are copied back from the original in code. Skills it adds must already
+appear somewhere in the CV. The client shows the result in the editable form, and "Download PDF"
+prints a clean A4 CV through the browser's "Save as PDF" (no PDF library).
+Limits: AI routes (upload, both analyses and apply) allow 20 requests per user and 60 per IP per hour;
 requests rejected with a 4xx do not count against the per-user limit. Signups allow 10 per IP per
 hour, logins 20 per IP per 15 minutes. Job descriptions are capped at 8,000 characters and request
 bodies at 50 kB. When MongoDB is unreachable the API answers 503 `DB_UNAVAILABLE` within about

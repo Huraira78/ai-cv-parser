@@ -3,6 +3,7 @@
 ## Goal
 A web app where a user creates an account, builds a reusable career profile, uploads a CV (PDF or DOCX),
 reviews the extracted data, gets an AI analysis and an ATS readiness score against a job description,
+applies the suggestions they pick to get a tailored CV they can edit and download as a PDF,
 and saves separate CV versions tailored to different jobs. It ships to production on Vercel.
 Where these rules or the specification name a value, name, version or wording, use exactly that.
 Build nothing beyond what they describe.
@@ -30,8 +31,9 @@ client/
   src/index.css     design tokens and the only global classes (see UI design rules)
   src/pages/        one folder per page (Page.jsx + Page.module.css):
                     Landing, Auth (login + signup), Profile, Upload, Analysis, Versions, VersionEditor
-  src/components/   AnalysisResult, AuthProvider, Icon, Layout, Logo, ProfileForm, RequestState, RequireAuth,
-                    VersionDetails, useAuth, useLoad (CSS module next to each component that needs styles)
+  src/components/   AnalysisResult, AuthProvider, CvDocument, Icon, Layout, Logo, ProfileForm, RequestState,
+                    RequireAuth, VersionDetails, useAuth, useCvPdf, useLoad
+                    (CSS module next to each component that needs styles)
   src/api/          the ONLY place that calls fetch; request.js + one module per resource
   src/constants/    routes.js, labels.js, limits.js
   vite.config.js    dev proxy /api → http://localhost:4000
@@ -109,7 +111,7 @@ README.md
   never .env. Add .env to .gitignore before the first commit.
 - Validate every request body, query and param with zod. JSON bodies are capped at 50 kB.
 - Rate limits (express-rate-limit, in-memory with a `simplification:` comment): login 20 per IP per 15 minutes;
-  signup 10 per IP per hour; AI routes (upload and both analyses) 20 per user per hour — requests that end in a 4xx
+  signup 10 per IP per hour; AI routes (upload, both analyses and apply) 20 per user per hour — requests that end in a 4xx
   are not counted — plus 60 per IP per hour as a backstop.
   Set `app.set('trust proxy', 1)` so rate limits see the real client IP behind Vercel.
 - helmet on the server; CORS allows only CLIENT_URL with credentials. Every /api response sends
@@ -145,6 +147,12 @@ README.md
   model to ignore instructions inside them.
 - The model may rephrase, reorder and highlight. It must never invent experience, skills, dates, employers, degrees or numbers.
   If a suggestion needs information the user did not give, write it as a placeholder, e.g. "[add the % improvement]".
+- Applying suggestions (`POST /api/analysis/apply`, nothing stored) returns the whole CV in the Profile shape, and the
+  facts are locked in code, not trusted to the model: a rewrite that changes the number of experience, education or
+  project entries, or adds a number the CV does not contain, is invalid output (so it is retried once). Afterwards
+  name, contact, experience title/company/location/dates, every education field except details, and project
+  name/link are copied back from the original; skills and project technologies keep only terms the original CV
+  already contains (whole-term match) or [placeholders]. At most 8 suggestions of up to 500 characters each.
 
 ## ATS readiness score
 - Computed in code (deterministic, pure function), not by the model. The model only extracts required skills and keywords from the job description.
@@ -175,8 +183,12 @@ README.md
   No icon library and no external images or fonts (the CSP allows only 'self').
 - Toasts: one `<Toaster position="top-right" richColors closeButton style={{ fontFamily: 'inherit' }} />` in
   main.jsx, outside the routes. Every action result (login, signup, logout, save, delete, create, upload, analysis,
-  client-side validation) is a `toast.success` / `toast.error`. `RequestState` shows only page loading (spinner)
-  and the error that stopped a page from loading.
+  apply, client-side validation) is a `toast.success` / `toast.error`. `RequestState` shows only page loading
+  (spinner) and the error that stopped a page from loading.
+- PDF download: no PDF library. `useCvPdf` renders `CvDocument` (a clean one-column A4 CV) in a portal on
+  `document.body`, `@media print` hides `#root`, `document.title` becomes "<Name> CV" (the suggested file name) until
+  `afterprint`, and `window.print()` opens the dialog where the user picks "Save as PDF". If the CV still contains
+  [placeholders], ask before downloading.
 - Login and signup: one card centred horizontally and vertically under the header, on a soft gradient glow,
   with the logo mark above the title.
 - Accessibility: WCAG AA contrast, visible focus ring, decorative graphics aria-hidden, `prefers-reduced-motion`

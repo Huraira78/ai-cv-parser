@@ -12,6 +12,7 @@ export const API_PATHS = {
   profile: '/profile',
   cvUpload: '/cv/upload',
   analysis: '/analysis',
+  analysisApply: '/analysis/apply',
   versions: '/versions',
   version: (id) => `/versions/${encodeURIComponent(id)}`,
   versionAnalysis: (id) => `/versions/${encodeURIComponent(id)}/analysis`,

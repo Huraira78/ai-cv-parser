@@ -23,6 +23,20 @@
   margin-bottom: 0;
 }
 
+.tailored {
+  margin-top: var(--space-5);
+}
+
+.tailored h2 {
+  margin: 0 0 var(--space-1);
+}
+
+.downloadHint {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
 .empty {
   margin: 0;
   text-align: center;

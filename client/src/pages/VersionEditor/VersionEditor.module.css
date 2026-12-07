@@ -10,6 +10,18 @@
   font-size: 0.9rem;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.actions .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .analysis {
   margin: var(--space-5) 0;
   padding: var(--space-4);

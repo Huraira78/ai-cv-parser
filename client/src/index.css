@@ -220,6 +220,13 @@ fieldset.card {
   filter: none;
 }
 
+/* When a CV is downloaded as a PDF, only the CV document (outside #root) is printed. */
+@media print {
+  #root {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

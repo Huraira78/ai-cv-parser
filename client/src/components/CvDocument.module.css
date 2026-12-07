@@ -1,0 +1,81 @@
+/* The printable CV: hidden on screen; when printing, index.css hides the app instead. */
+.cv {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 18mm;
+  }
+
+  .cv {
+    display: block;
+    color: #0f172a;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .cv h1 {
+    margin: 0;
+    color: #312e81;
+    font-size: 22pt;
+    letter-spacing: -0.02em;
+  }
+
+  .contact {
+    margin: 2pt 0 10pt;
+    color: #475569;
+    font-size: 9.5pt;
+  }
+
+  .section {
+    margin-top: 12pt;
+  }
+
+  .section h2 {
+    margin: 0 0 5pt;
+    padding-bottom: 2pt;
+    border-bottom: 1pt solid #c7d2fe;
+    color: #4338ca;
+    font-size: 12pt;
+    letter-spacing: 0;
+  }
+
+  .section p {
+    margin: 0;
+  }
+
+  .entry {
+    break-inside: avoid;
+  }
+
+  .entry + .entry {
+    margin-top: 7pt;
+  }
+
+  .entryHead {
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+  }
+
+  .entryHead span,
+  .meta {
+    color: #475569;
+    font-size: 9.5pt;
+  }
+
+  .entryHead span {
+    flex: none;
+  }
+
+  .cv ul {
+    margin: 2pt 0 0;
+    padding-left: 14pt;
+  }
+
+  .cv li + li {
+    margin-top: 1pt;
+  }
+}

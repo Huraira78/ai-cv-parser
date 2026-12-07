@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { applySuggestions } from '../../api/analysis.js';
 import {
   analyzeVersion,
   deleteVersion,
@@ -11,6 +12,7 @@ import AnalysisResult from '../../components/AnalysisResult.jsx';
 import ProfileForm from '../../components/ProfileForm.jsx';
 import RequestState from '../../components/RequestState.jsx';
 import VersionDetails from '../../components/VersionDetails.jsx';
+import { useCvPdf } from '../../components/useCvPdf.jsx';
 import { useLoad } from '../../components/useLoad.js';
 import { pageTitle } from '../../constants/labels.js';
 import { MIN_JOB_DESCRIPTION_CHARS } from '../../constants/limits.js';
@@ -23,7 +25,7 @@ const pickDetails = ({ title, targetRole, jobDescription }) => ({
   jobDescription,
 });
 
-function AnalysisPanel({ version, analysing, disabled, onAnalyse }) {
+function AnalysisPanel({ version, pending, onAnalyse, onApply }) {
   const ready =
     (version.jobDescription ?? '').length >= MIN_JOB_DESCRIPTION_CHARS;
 
@@ -33,25 +35,63 @@ function AnalysisPanel({ version, analysing, disabled, onAnalyse }) {
         type="button"
         className="button"
         onClick={onAnalyse}
-        disabled={!ready || disabled}
+        disabled={!ready || Boolean(pending)}
       >
-        {analysing ? 'Analysing…' : 'Analyse against the job'}
+        {pending === 'analyse' ? 'Analysing…' : 'Analyse against the job'}
       </button>
       <p className={styles.hint}>
         {ready
           ? 'Analyses the last saved version. Saving changes clears the old result.'
           : `Add and save a job description (at least ${MIN_JOB_DESCRIPTION_CHARS} characters) to analyse this version.`}
       </p>
-      {version.analysis && <AnalysisResult analysis={version.analysis} />}
+      {version.analysis && (
+        <AnalysisResult
+          analysis={version.analysis}
+          onApply={onApply}
+          applying={pending === 'apply'}
+        />
+      )}
     </section>
+  );
+}
+
+function VersionActions({ version, pending, onDelete }) {
+  const { download, pdf } = useCvPdf();
+
+  return (
+    <div className={styles.actions}>
+      <button
+        type="button"
+        className="button button-secondary"
+        onClick={() => download(version.content)}
+        disabled={Boolean(pending)}
+      >
+        Download PDF
+      </button>
+      <button
+        type="button"
+        className="button button-danger"
+        onClick={onDelete}
+        disabled={Boolean(pending)}
+      >
+        {pending === 'delete' ? 'Deleting…' : 'Delete version'}
+      </button>
+      <p className={styles.hint}>
+        Downloads the last saved version: choose “Save as PDF” in the print
+        window.
+      </p>
+      {pdf}
+    </div>
   );
 }
 
 function Editor({ version, setVersion }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(() => pickDetails(version));
-  const [pending, setPending] = useState(''); // '' | 'save' | 'analyse' | 'delete'
-  // Bumped after a save so the form shows exactly what the server stored.
+  const [pending, setPending] = useState(''); // '' | 'save' | 'analyse' | 'apply' | 'delete'
+  // What the form shows: the saved content, or an applied rewrite not saved yet.
+  const [content, setContent] = useState(version.content);
+  // Bumped whenever `content` is replaced, so the form reloads with it.
   const [formKey, setFormKey] = useState(0);
 
   async function run(kind, action, successMessage) {
@@ -66,18 +106,19 @@ function Editor({ version, setVersion }) {
     }
   }
 
-  const handleSave = (content) =>
+  const handleSave = (edited) =>
     run(
       'save',
       async () => {
         // updatedAt lets the server refuse a save that would overwrite a newer edit.
         const saved = await updateVersion(version.id, {
           ...details,
-          content,
+          content: edited,
           updatedAt: version.updatedAt,
         });
         setVersion(saved);
         setDetails(pickDetails(saved));
+        setContent(saved.content);
         setFormKey((key) => key + 1);
       },
       'Version saved.',
@@ -88,6 +129,22 @@ function Editor({ version, setVersion }) {
       'analyse',
       async () => setVersion(await analyzeVersion(version.id)),
       'Analysis updated.',
+    );
+
+  const handleApply = (suggestions) =>
+    run(
+      'apply',
+      async () => {
+        setContent(
+          await applySuggestions(
+            version.content,
+            version.jobDescription,
+            suggestions,
+          ),
+        );
+        setFormKey((key) => key + 1);
+      },
+      'Suggestions applied. Review the changes, then save the version.',
     );
 
   function handleDelete() {
@@ -108,7 +165,7 @@ function Editor({ version, setVersion }) {
     <>
       <ProfileForm
         key={formKey}
-        profile={version.content}
+        profile={content}
         onSubmit={handleSave}
         submitLabel={pending === 'save' ? 'Saving…' : 'Save version'}
         submitting={Boolean(pending)}
@@ -117,18 +174,15 @@ function Editor({ version, setVersion }) {
       </ProfileForm>
       <AnalysisPanel
         version={version}
-        analysing={pending === 'analyse'}
-        disabled={Boolean(pending)}
+        pending={pending}
         onAnalyse={handleAnalyse}
+        onApply={handleApply}
       />
-      <button
-        type="button"
-        className="button button-danger"
-        onClick={handleDelete}
-        disabled={Boolean(pending)}
-      >
-        {pending === 'delete' ? 'Deleting…' : 'Delete version'}
-      </button>
+      <VersionActions
+        version={version}
+        pending={pending}
+        onDelete={handleDelete}
+      />
     </>
   );
 }

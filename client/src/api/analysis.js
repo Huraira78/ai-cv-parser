@@ -9,3 +9,12 @@ export async function analyzeCv(content, jobDescription) {
   });
   return analysis;
 }
+
+/** Applies chosen suggestions to CV content for a job; resolves to the rewritten, unsaved content. */
+export async function applySuggestions(content, jobDescription, suggestions) {
+  const { content: tailored } = await request(API_PATHS.analysisApply, {
+    method: 'POST',
+    body: { content, jobDescription, suggestions },
+  });
+  return tailored;
+}

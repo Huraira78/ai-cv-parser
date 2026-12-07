@@ -470,8 +470,9 @@ Middleware order on AI routes: requireAuth → validate → aiLimiter (so invali
   itself is never stored.", native file input), "Read my CV", "This can take up to a minute" status; then
   "Check the extracted details" (focused) with an info callout about placeholders and the truncated notice, the
   ProfileForm, "Save to my profile" (→ /profile) and "Upload a different file".
-- Analysis page: uses the saved profile; a card with the job description textarea (maxLength 8000) and
-  "Analyse my CV"; shows AnalysisResult with Apply, then "Your CV for this job": the ProfileForm prefilled with the
+- Analysis page: uses the saved profile; intro "We check your saved profile against the job, suggest improvements
+  and can apply the ones you pick. Your profile is never changed."; a card with the job description textarea
+  (maxLength 8000) and "Analyse my CV"; shows AnalysisResult with Apply, then "Your CV for this job": the ProfileForm prefilled with the
   saved profile (reset on each new analysis, replaced by the rewrite after Apply), hint "Edit anything you like,
   replace any [placeholders], then download it. Nothing here is saved to your profile.", submit label
   "Download PDF" and the hint "Your browser’s print window opens: choose “Save as PDF” as the destination."
@@ -487,8 +488,11 @@ Middleware order on AI routes: requireAuth → validate → aiLimiter (so invali
   (VersionDetails: Title *, Target role, Job description) which copies the saved profile.
 - Version editor: "← All versions", the title, ProfileForm with VersionDetails inside, "Save version", an analysis
   panel ("Analyse against the job", disabled until a saved job description has 50+ characters), AnalysisResult,
-  then "Download PDF" (prints the last saved version) and a red "Delete version" with a confirm dialog. Apply
-  rewrites the last saved content into the form (unsaved); the user reviews it and saves the version.
+  then "Download PDF" and a red "Delete version" with a confirm dialog, with the hint "Downloads the last saved
+  version: choose “Save as PDF” in the print window." Apply rewrites the last saved content into the form
+  (unsaved); the user reviews it and saves the version.
+- Placeholder check before a download (confirm dialog): "Your CV still has placeholders like [add …]. Download it
+  anyway?"
 - Toast texts: "Welcome back!", "Your account is ready.", "You are logged out.", "Profile saved.", "Profile deleted.",
   "Your CV was read. Check the details below.", "Your analysis is ready.", "Version created.", "Version saved.",
   "Analysis updated.", "Version deleted.", "Suggestions applied. Review your CV below, then download it." (Analysis

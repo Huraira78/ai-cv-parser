@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   MAX_JOB_DESCRIPTION_CHARS,
+  MAX_SUGGESTION_CHARS,
+  MAX_SUGGESTIONS,
   MIN_JOB_DESCRIPTION_CHARS,
 } from '../config/constants.js';
 import { profileSchema } from './profile.js';
@@ -19,6 +21,14 @@ export const analysisRequestSchema = z.object({
     `must be at least ${MIN_JOB_DESCRIPTION_CHARS} characters.`,
   ),
   content: profileSchema,
+});
+
+// Request body for applying chosen suggestions to the same CV and job.
+export const applyRequestSchema = analysisRequestSchema.extend({
+  suggestions: z
+    .array(z.string().trim().min(1).max(MAX_SUGGESTION_CHARS))
+    .min(1)
+    .max(MAX_SUGGESTIONS),
 });
 
 // Groq output (strict JSON schema via z.toJSONSchema): the model only extracts terms from the

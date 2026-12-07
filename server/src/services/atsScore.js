@@ -33,6 +33,12 @@ function containsTerm(text, term) {
   return new RegExp(`${before}${escaped}${after}`).test(text);
 }
 
+/** All the text of a CV, normalised for whole-term matching with hasTerm. */
+export const cvText = (content) => normalise(allText(content).join(' | '));
+
+/** Whether `term` appears as a whole term in normalised text (see cvText). */
+export const hasTerm = (text, term) => containsTerm(text, normalise(term));
+
 // Trims, drops blanks and case-insensitive duplicates (also across lists via `taken`), caps the count.
 function uniqueTerms(terms, taken) {
   const unique = [];
@@ -47,7 +53,7 @@ function uniqueTerms(terms, taken) {
 }
 
 function matchTerms(terms, text) {
-  const missing = terms.filter((term) => !containsTerm(text, normalise(term)));
+  const missing = terms.filter((term) => !hasTerm(text, term));
   // Nothing asked for means nothing missing: full marks for that part.
   const share = terms.length ? 1 - missing.length / terms.length : 1;
   return { missing, share };
@@ -68,10 +74,8 @@ export function computeAtsScore(content, { requiredSkills, keywords }) {
   const skillsText = normalise(
     [...content.skills, ...technologies].join(' | '),
   );
-  const cvText = normalise(allText(content).join(' | '));
-
   const skills = matchTerms(skillTerms, skillsText);
-  const keywordsFound = matchTerms(keywordTerms, cvText);
+  const keywordsFound = matchTerms(keywordTerms, cvText(content));
   const passed = SECTION_CHECKS.filter((check) => check(content)).length;
 
   const breakdown = {

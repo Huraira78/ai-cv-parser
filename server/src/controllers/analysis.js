@@ -6,3 +6,14 @@ export async function analyze(req, res) {
     analysis: await analysisService.analyzeCv(content, jobDescription),
   });
 }
+
+export async function applySuggestions(req, res) {
+  const { content, jobDescription, suggestions } = req.valid.body;
+  res.json({
+    content: await analysisService.applySuggestions(
+      content,
+      jobDescription,
+      suggestions,
+    ),
+  });
+}

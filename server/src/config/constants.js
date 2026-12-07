@@ -62,6 +62,8 @@ export const MAX_JOB_DESCRIPTION_CHARS = 8_000;
 // Caps on model output: terms the score checks, and suggestions shown to the user.
 export const MAX_JOB_TERMS = 30;
 export const MAX_SUGGESTIONS = 8;
+// Suggestions sent back to be applied come from the client, so each one is bounded.
+export const MAX_SUGGESTION_CHARS = 500;
 
 // Bounds stored data per user (each version is capped by the JSON body limit).
 export const MAX_VERSIONS_PER_USER = 20;

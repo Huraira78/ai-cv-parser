@@ -12,7 +12,11 @@ import {
   vi,
 } from 'vitest';
 import app from '../src/app.js';
-import { AI_RATE_LIMIT, MAX_SUGGESTIONS } from '../src/config/constants.js';
+import {
+  AI_RATE_LIMIT,
+  MAX_SUGGESTION_CHARS,
+  MAX_SUGGESTIONS,
+} from '../src/config/constants.js';
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
 
@@ -182,6 +186,118 @@ describe('POST /api/analysis', () => {
 
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('AI_INVALID_OUTPUT');
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('POST /api/analysis/apply', () => {
+  // Redis appears only in a highlight, so it may move into Skills; Kubernetes appears nowhere.
+  const cv = {
+    ...content,
+    experience: [
+      {
+        ...content.experience[0],
+        highlights: ['Built REST APIs with Redis caching for 3 teams'],
+      },
+    ],
+  };
+  const suggestions = ['Lead with your REST API work.', 'Show your caching.'];
+  const apply = (agent, body = { jobDescription, content: cv, suggestions }) =>
+    agent.post('/api/analysis/apply').send(body);
+  // A rewrite that also tries to change facts the model must not touch.
+  const rewrite = {
+    ...cv,
+    name: 'Ada L.',
+    summary: 'Backend engineer focused on REST APIs and caching.',
+    contact: { ...cv.contact, email: 'other@example.com' },
+    skills: ['Redis', 'Node.js', 'PostgreSQL', 'Kubernetes', '[add a cloud]'],
+    experience: [
+      {
+        ...cv.experience[0],
+        title: 'Lead Engineer',
+        company: 'Acme Corp',
+        startDate: '2017',
+        highlights: [
+          'Built REST APIs with Redis caching for 3 teams',
+          'Led API design for [add team size] engineers',
+        ],
+      },
+    ],
+  };
+
+  it('requires a session', async () => {
+    const res = await apply(request(app));
+
+    expect(res.status).toBe(401);
+  });
+
+  it('validates the suggestions', async () => {
+    const agent = await signedInUser();
+    const tooMany = Array.from({ length: MAX_SUGGESTIONS + 1 }, () => 'Tip');
+
+    for (const bad of [[], tooMany, ['x'.repeat(MAX_SUGGESTION_CHARS + 1)]]) {
+      const res = await apply(agent, {
+        jobDescription,
+        content: cv,
+        suggestions: bad,
+      });
+      expect(res.status).toBe(400);
+    }
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('returns the rewrite with every fact locked to the original', async () => {
+    const agent = await signedInUser();
+    create.mockResolvedValue(reply(rewrite));
+
+    const res = await apply(agent);
+
+    expect(res.status).toBe(200);
+    const { content: tailored } = res.body;
+    expect(tailored.summary).toBe(rewrite.summary);
+    expect(tailored.name).toBe(cv.name);
+    expect(tailored.contact).toEqual(cv.contact);
+    expect(tailored.skills).toEqual([
+      'Redis',
+      'Node.js',
+      'PostgreSQL',
+      '[add a cloud]',
+    ]);
+    const [job] = tailored.experience;
+    expect(job).toMatchObject({
+      title: 'Backend Engineer',
+      company: 'Acme',
+      startDate: '2018',
+    });
+    expect(job.highlights).toEqual(rewrite.experience[0].highlights);
+    const prompt = create.mock.calls[0][0].messages[1].content;
+    expect(prompt).toContain('<suggestions>');
+    expect(prompt).toContain('- Show your caching.');
+  });
+
+  it('retries, then fails, when the rewrite drops an entry', async () => {
+    const agent = await signedInUser();
+    create.mockResolvedValue(reply({ ...rewrite, experience: [] }));
+
+    const res = await apply(agent);
+
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe('AI_INVALID_OUTPUT');
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries when the rewrite invents a number', async () => {
+    const agent = await signedInUser();
+    create
+      .mockResolvedValueOnce(
+        reply({ ...rewrite, summary: 'Engineer with 10 years of APIs.' }),
+      )
+      .mockResolvedValueOnce(reply(rewrite));
+
+    const res = await apply(agent);
+
+    expect(res.status).toBe(200);
+    expect(res.body.content.summary).toBe(rewrite.summary);
     expect(create).toHaveBeenCalledTimes(2);
   });
 });
